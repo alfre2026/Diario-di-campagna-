@@ -779,6 +779,30 @@ body{padding-bottom:64px}
 .pd-nota textarea{min-height:64px;flex:1;min-width:0;padding:10px 11px;background:var(--carta-2);border:1px solid var(--riga-forte);
   border-radius:2px;font-size:16px;line-height:1.5;resize:vertical}
 #p-ricetta .foglio .pillola.verde{background:rgba(169,118,27,.13);color:#6E4E10}
+
+/* ============ v8.0 — CONVERSIONE DEL VOLUME E FINE RICETTA ============ */
+.b-conv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:14px 0 2px;padding:14px;
+  border:1.5px solid var(--oliva);border-radius:12px;background:var(--carta-2);color:var(--oliva);font-size:15px;font-weight:600}
+.b-conv:active{transform:translateY(1px)}
+.conv-da{font-size:12.5px;line-height:1.45;color:var(--inchiostro-2);margin:8px 2px 0}
+.cv-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 2px}
+.cv-chip{padding:8px 13px;border-radius:999px;border:1px solid var(--riga-forte);background:var(--carta-2);color:var(--inchiostro);font-size:14px}
+.cv-chip.orig{border-color:var(--oliva);color:var(--oliva);font-weight:600}
+.cv-chip:active{background:var(--riga)}
+table.mix td.cv-prima{color:var(--inchiostro-2)}
+table.mix td.cv-dopo{font-weight:700}
+.cv-nc{display:block;font-size:10.5px;font-weight:400;color:var(--inchiostro-2)}
+.cv-az{margin-top:18px}
+.b-cv-copia{width:100%;padding:15px;border-radius:14px;border:1px solid var(--riga-forte);background:var(--carta-2);color:var(--inchiostro);font-size:14.5px}
+.b-cv-copia:active{transform:translateY(1px)}
+.fine-scelte{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+.fine-op{display:block;width:100%;text-align:left;padding:16px;border-radius:14px;border:1px solid var(--riga-forte);background:var(--carta-2);color:var(--inchiostro)}
+.fine-op .fo-t{display:block;font-family:var(--serif);font-size:20px;line-height:1.2}
+.fine-op .fo-s{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:var(--inchiostro-2)}
+.fine-op.forte{background:var(--oliva);border-color:var(--oliva);color:#fff}
+.fine-op.forte .fo-s{color:rgba(255,255,255,.85)}
+.fine-op:active{transform:translateY(1px)}
+.fine-ann{display:block;margin:6px auto 0;padding:12px;font-size:14px;color:var(--inchiostro-2)}
 </style>
 </head>
 <body>
@@ -868,6 +892,7 @@ body{padding-bottom:64px}
 <section class="pannello" id="p-ricetta" hidden></section>
 <section class="pannello" id="p-info" hidden></section>
 <section class="pannello" id="p-genera" hidden></section>
+<section class="pannello" id="p-converti" hidden></section>
 <section class="pannello" id="p-appunto" hidden></section>
 <section class="pannello" id="p-par" hidden></section>
 <section class="pannello" id="p-prodotto" hidden></section>
@@ -875,6 +900,10 @@ body{padding-bottom:64px}
 <div class="sheet" id="sheet-cart" hidden>
   <div class="sh-velo" data-sh-chiudi></div>
   <div class="sh-box" role="dialog" aria-modal="true" aria-label="Cartelle della ricetta"><div class="sh-maniglia"></div><div id="sh-corpo"></div></div>
+</div>
+<div class="sheet" id="sheet-fine" hidden>
+  <div class="sh-velo" data-fine-chiudi></div>
+  <div class="sh-box" role="dialog" aria-modal="true" aria-label="Concludi la ricetta"><div class="sh-maniglia"></div><div id="fine-corpo"></div></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 <nav class="tab-basso" id="tab-basso" aria-label="Navigazione principale">
@@ -1906,7 +1935,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v7.8 \u2014 01/12/2026";
+const VERSIONE_APP="v8.0 \u2014 03/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -2030,11 +2059,17 @@ function aziendeDi(v){
   if(v.aziende&&v.aziende.length) return v.aziende;
   return (v.azienda&&v.azienda!=="\u2014")?[v.azienda]:[];
 }
+// etichetta della base: quella delle impostazioni, oppure «1500 litri» per un volume nato da una conversione
+function testoBase(v){
+  const b=basiDi(v.modo).find(x=>x.v===v.base);
+  if(b)return b.t;
+  const l=litriBase(v);
+  return l?fmtNum(l)+" litri":(v.base||"");
+}
 function baseTesto(v){
   if(!v.modo) return "";
-  const l=basiDi(v.modo),b=l.find(x=>x.v===v.base);
   const pre=MODO(v.modo)+(modoVol(v.modo)?", per ":", a ");
-  return pre+(b?b.t:"");
+  return pre+testoBase(v);
 }
 
 /* ============================================================
@@ -2479,32 +2514,86 @@ function numDose(x){
   const n=parseFloat(String(x).replace(",","."));
   return isNaN(n)?null:n;
 }
-// normalizza: sotto 1 kg/L -> g/mL ; sopra 999 g/mL -> kg/L
-function normalizzaDose(val,unita){
-  let v=val,u=unita;
-  if(u==="L"&&v<1){v=v*1000;u="ml";}
-  else if(u==="kg"&&v<1){v=v*1000;u="g";}
-  else if(u==="ml"&&v>999){v=v/1000;u="L";}
-  else if(u==="g"&&v>999){v=v/1000;u="kg";}
-  return {val:v,unita:u};
-}
 function fmtNum(n){
   if(n===null||isNaN(n))return "";
   let s=(Math.round(n*1000)/1000).toString();
   return s.replace(".",",");
 }
-function convertiProdotto(p,fattore){
-  const n=numDose(p.dose);
-  if(n===null) return {nome:p.nome,formulato:p.formulato,dose:p.dose,unita:p.unita,nc:true};
-  if(p.unita==="%") return {nome:p.nome,formulato:p.formulato,dose:p.dose,unita:p.unita,nc:true};
-  const r=normalizzaDose(n*fattore,p.unita||"");
-  return {nome:p.nome,formulato:p.formulato,dose:fmtNum(r.val),unita:r.unita};
+/* v8.0 — una ricetta volumetrica si converte anche dopo averla salvata (es. da 1000 a 1500 litri).
+   Si riparte sempre dalle dosi scritte in origine (v.orig): convertire più volte non accumula arrotondamenti
+   e tornando al volume di partenza si ritrovano esattamente le dosi scritte. */
+const NUM_RE="(\\d+(?:[.,]\\d+)?)";
+// dose numerica semplice ("2", "1,5") o intervallo ("1-1,5", "1÷1,5"); null se non è un numero
+function leggiDose(s){
+  s=String(s==null?"":s).trim();
+  let m=s.match(new RegExp("^"+NUM_RE+"$"));
+  if(m)return {a:+m[1].replace(",",".")};
+  m=s.match(new RegExp("^"+NUM_RE+"\\s*[-\u2013\u00f7]\\s*"+NUM_RE+"$"));
+  if(m)return {a:+m[1].replace(",","."),b:+m[2].replace(",",".")};
+  return null;
 }
-function convertiRicetta(v,litriNuovi){
-  const baseN=numDose(v.base);
-  if(!baseN||!litriNuovi) return null;
-  const f=litriNuovi/baseN;
-  return (v.prodotti||[]).filter(p=>p.nome).map(p=>convertiProdotto(p,f));
+// litri della ricetta, se la base è un volume (es. "1000"); altrimenti null
+function litriBase(v){
+  if(!v||!modoVol(v.modo))return null;
+  const x=leggiDose(v.base);
+  return x&&x.b===undefined&&x.a>0?x.a:null;
+}
+function convertibile(v){return !!(litriBase(v)&&(v.prodotti||[]).some(p=>p.nome));}
+// sotto 1 L o 1 kg si passa a ml e g; da 1000 ml o 1000 g si torna a L e kg
+function unitaAdatta(val,u){
+  if(u==="L"&&val<1)return "ml";
+  if(u==="kg"&&val<1)return "g";
+  if(u==="ml"&&val>=1000)return "L";
+  if(u==="g"&&val>=1000)return "kg";
+  return u;
+}
+function inUnita(val,da,a){
+  if(da===a)return val;
+  if((da==="L"&&a==="ml")||(da==="kg"&&a==="g"))return val*1000;
+  if((da==="ml"&&a==="L")||(da==="g"&&a==="kg"))return val/1000;
+  return val;
+}
+// cifre giuste per pesare e misurare: 116,55 g diventa 117 g, 2,3333 L diventa 2,33 L
+function arrotonda(n){
+  const a=Math.abs(n),d=a>=100?0:a>=10?1:a>=1?2:3,f=Math.pow(10,d);
+  return Math.round(n*f)/f;
+}
+// una dose moltiplicata per il fattore; null se non si può convertire (percentuali, testo)
+function convertiDose(dose,unita,f){
+  unita=unita||"";
+  if(unita==="%")return null;
+  const x=leggiDose(dose);if(!x)return null;
+  const doppia=x.b!==undefined;
+  let u=unitaAdatta((doppia?Math.max(x.a,x.b):x.a)*f,unita);
+  let a=arrotonda(inUnita(x.a*f,unita,u)),b=doppia?arrotonda(inUnita(x.b*f,unita,u)):null;
+  const u2=unitaAdatta(doppia?Math.max(a,b):a,u);
+  if(u2!==u){a=arrotonda(inUnita(a,u,u2));if(doppia)b=arrotonda(inUnita(b,u,u2));u=u2;}
+  return {dose:fmtNum(a)+(doppia?"-"+fmtNum(b):""),unita:u};
+}
+// le dosi scritte in origine, se ancora allineate ai prodotti della ricetta
+function origineDi(v){
+  const o=v.orig,pr=v.prodotti||[];
+  if(o&&o.prodotti&&o.prodotti.length===pr.length&&o.prodotti.every((p,i)=>norm(p.nome)===norm(pr[i].nome))&&leggiDose(o.base))return o;
+  return {base:v.base,prodotti:pr.map(p=>({nome:p.nome,dose:p.dose,unita:p.unita||""}))};
+}
+// anteprima: per ogni prodotto la dose di adesso e quella per i nuovi litri
+function anteprimaConversione(v,litri){
+  const o=origineDi(v),lo=leggiDose(o.base).a,torna=litri===lo;
+  return (v.prodotti||[]).map(function(p,i){
+    const src=o.prodotti[i];
+    const c=torna?{dose:src.dose,unita:src.unita}:convertiDose(src.dose,src.unita,litri/lo);
+    return {nome:p.nome,prima:{dose:p.dose,unita:p.unita||""},dopo:c||{dose:p.dose,unita:p.unita||""},nc:!c&&!!String(p.dose||"").trim()};
+  });
+}
+// trasforma la ricetta: dosi e volume insieme, senza toccare nient'altro
+function applicaConversione(v,litri){
+  const o=origineDi(v),lo=leggiDose(o.base).a,righe=anteprimaConversione(v,litri);
+  if(v.orig!==o)v.orig=JSON.parse(JSON.stringify(o));
+  v.prodotti.forEach(function(p,i){const r=righe[i];if(r&&!r.nc){p.dose=r.dopo.dose;p.unita=r.dopo.unita;}});
+  v.base=litri===lo?o.base:String(Math.round(litri*100)/100);
+  if(litri===lo)delete v.orig;
+  v.modificato=Date.now();
+  return v;
 }
 
 /* ============================================================
@@ -2568,7 +2657,7 @@ const PASSI=[
   {n:2,t:"Prodotti",s:"Uno per riga, nell’ordine in cui entrano in botte. Con le frecce li sposti."},
   {n:3,t:"Note",s:"Una nota per riga: con Invio passi alla nota successiva."}
 ];
-let PASSO_PREC=0,DIR=1,AGGCOL=false,MOSSO=-1,RG=null;
+let PASSO_PREC=0,DIR=1,AGGCOL=false,MOSSO=-1;
 
 /* ---------- colture e varietà sul foglio ---------- */
 function nomeBreve(id){return nomeColtura(id).replace(/\s+e\s+simili$/i,"");}
@@ -2670,6 +2759,8 @@ function fissaRicetta(){
   const vc={};v.varieta.forEach(function(x){vc[x]=v.varCol[x];});v.varCol=vc;
   v.coltura=v.colture[0];
   delete v._pend;delete v.avvisoOrdine;delete v._facolt;
+  // riscritta a mano: le dosi di adesso diventano quelle di partenza per le prossime conversioni
+  delete v.orig;
   v.modificato=Date.now();
   return v;
 }
@@ -2800,7 +2891,7 @@ function inputVarieta(c,ph){
 function passoUno(){
   const vol=modoVol(R.modo),righe=righeVarieta(R);
   const basi=basiDi(R.modo).slice();
-  if(R.base&&!basi.some(b=>b.v===R.base))basi.push({v:R.base,t:R.base});
+  if(R.base&&!basi.some(b=>b.v===R.base))basi.push({v:R.base,t:testoBase(R)});
   const elenco=righe.map(function(x,k){
     const primo=k===0||righe[k-1].c!==x.c,ultimo=k===righe.length-1||righe[k+1].c!==x.c;
     const col=primo?'<span class="f-col">'+esc(nomeBreve(x.c))+'</span>':"";
@@ -2866,8 +2957,7 @@ function navPasso(){
   if(PASSO===1)return '<button class="b-avanti" data-passo="2">Avanti · prodotti ›</button>';
   if(PASSO===2)return '<button class="b-avanti" data-passo="3">Avanti · note ›</button>'+
     '<div class="pie-nav"><button data-passo="1">‹ Intestazione</button></div>';
-  return '<button class="b-genera" data-genera>Genera ricetta</button>'+
-    '<button class="b-salva-g" data-salva>Salva nel diario</button>'+
+  return '<button class="b-avanti" data-concludi>Avanti · concludi ›</button>'+
     '<div class="pie-nav"><button data-passo="2">‹ Prodotti</button></div>';
 }
 function disegnaRicetta(){
@@ -2931,18 +3021,33 @@ function infoMiscela(){
 /* ============================================================
    8bis. GENERA RICETTA
    ============================================================ */
-let G={litri:null,scelta:"base"};
-function apriGenera(){
+/* v8.0 — alla fine dei tre fogli l'app chiede soltanto: «Salva nel diario» oppure «Salva e condividi».
+   Salva e condividi registra la ricetta e apre subito la condivisione dell'immagine del foglio. */
+let FINE=null;
+function apriFine(){
   const v=fissaRicetta();if(!v)return;
-  RG=v;G={litri:null,scelta:"base"};
-  disegnaGenera("scelta");
-  mostraPannello($("#p-genera"));
+  FINE=v;
+  const az=aziendeDi(v);
+  $("#fine-corpo").innerHTML='<div class="sh-tit">Ricetta pronta</div>'+
+    '<p class="sh-sotto">'+esc(v.titolo)+' · '+dataIt(v.data)+(az.length?' · '+esc(az.join(", ")):"")+'</p>'+
+    '<div class="fine-scelte">'+
+      '<button class="fine-op" data-fine="diario"><span class="fo-t">Salva nel diario</span>'+
+        '<span class="fo-s">La ritrovi nel diario, nient’altro.</span></button>'+
+      '<button class="fine-op forte" data-fine="condividi"><span class="fo-t">Salva e condividi</span>'+
+        '<span class="fo-s">La salva nel diario e crea l’immagine del foglio da inviare dove vuoi (WhatsApp, email…).</span></button>'+
+    '</div>'+
+    '<button class="fine-ann" data-fine-chiudi>‹ Torna alla ricetta</button>';
+  $("#sheet-fine").hidden=false;
 }
-function baseEtichetta(v){
-  v=v||R;
-  const b=basiDi(v.modo).find(x=>x.v===v.base);
-  return b?b.t:(v.base||"");
+function chiudiFine(){$("#sheet-fine").hidden=true;FINE=null;}
+function concludi(come){
+  const v=FINE;if(!v)return;
+  registraRicetta(v);RES=true;
+  chiudiFine();chiudiPannelli();vaiA("home");
+  if(come==="condividi")condividiRicetta(v,null);
+  else avviso("Ricetta salvata nel diario");
 }
+function baseEtichetta(v){return testoBase(v||R);}
 function etDose(v,litri){
   if(litri)return "dose per "+fmtNum(litri)+" litri";
   return "dose "+(modoVol(v.modo)?"per ":"a ")+baseEtichetta(v);
@@ -2976,41 +3081,17 @@ function foglioHTML(d){
     '<p class="f-piede">Quaderno · verificare sempre l’etichetta e il disciplinare in vigore</p>'+
   '</div>';
 }
-function datiGenera(){
-  const litri=(G.scelta==="conv"&&G.litri)?G.litri:null;
-  const conv=litri?(convertiRicetta(RG,litri)||[]):RG.prodotti.filter(p=>p.nome);
-  return {d:datiFoglio(RG,conv,etDose(RG,litri)),conv:conv};
-}
-function disegnaGenera(fase){
-  const vol=modoVol(RG.modo);
-  const el=$("#p-genera");
-  if(fase==="scelta"){
-    el.innerHTML=
-    '<div class="barra-p"><button class="indietro" data-torna>‹ Ricetta</button><span class="titolo-p">Genera ricetta</span><span style="width:56px"></span></div>'+
-    '<div class="wrap scrivania"><div class="testata"><h2 style="font-size:22px">Come vuoi la dose?</h2>'+
-    '<p class="suggerimento" style="font-size:13.5px;margin-top:6px">La ricetta è impostata '+(vol?"per ":"a ")+esc(baseEtichetta(RG))+'.</p></div>'+
-    '<div class="scelta-vol">'+
-      '<button data-sc="base" class="'+(G.scelta==="base"?"on":"")+'"><span class="sv-t">Lascia '+(vol?"per ":"a ")+esc(baseEtichetta(RG))+'</span><span class="sv-s">Nessun ricalcolo, dosi come le hai scritte</span></button>'+
-      (vol?'<button data-sc="conv" class="'+(G.scelta==="conv"?"on":"")+'"><span class="sv-t">Calcola per un altro volume</span><span class="sv-s">Converte tutte le dosi in proporzione</span></button>':"")+
-    '</div>'+
-    (vol&&G.scelta==="conv"?'<div class="vol-input"><input type="number" inputmode="decimal" id="g-litri" placeholder="es. 300" value="'+(G.litri||"")+'"><span>litri</span></div>':"")+
-    '<button class="b-genera" data-avanti style="margin-top:18px">Avanti</button>'+
-    '<div style="height:30px"></div></div>';
-    if(vol&&G.scelta==="conv")setTimeout(function(){const i=$("#g-litri");if(i)i.focus();},80);
-    return;
-  }
-  const x=datiGenera(),nc=x.conv.filter(p=>p.nc).length;
-  el.innerHTML=
-  '<div class="barra-p"><button class="indietro" data-indietro>‹ Indietro</button><span class="titolo-p">Ricetta</span><span style="width:56px"></span></div>'+
+/* l'immagine a schermo: serve quando il telefono non apre da solo la condivisione, o per scaricarla */
+let IMG=null;
+function mostraImmagine(){
+  $("#p-genera").innerHTML=
+  '<div class="barra-p"><button class="indietro" data-img-chiudi>‹ Indietro</button><span class="titolo-p">Immagine della ricetta</span><span style="width:56px"></span></div>'+
   '<div class="wrap scrivania">'+
-  RG.colture.map(c=>bannerRestrizioni(c,RG.prodotti)).join("")+
-  (nc?'<p class="suggerimento" style="margin:0 2px 10px">'+nc+' voce non convertita: percentuali e dosi non numeriche restano invariate.</p>':"")+
-  foglioHTML(x.d)+
-  '<div class="tre-az">'+
-    '<button class="ok" data-conferma>Confermo — crea l’immagine</button>'+
-    '<button data-mod-ricetta>Modifica ricetta</button>'+
-    (vol?'<button data-mod-dose>Modifica dose</button>':"")+
-  '</div><div id="g-img"></div><div style="height:34px"></div></div>';
+  '<img class="img-out" src="'+IMG.url+'" alt="Ricetta">'+
+  '<p class="suggerimento">Tieni premuto sull’immagine per salvarla o inviarla, oppure usa i tasti qui sotto.</p>'+
+  '<div class="tre-az" style="margin-top:8px"><button class="ok" data-share>Condividi</button><button data-scarica>Scarica PNG</button></div>'+
+  '<div style="height:34px"></div></div>';
+  mostraPannello($("#p-genera"));
 }
 // spezza in righe un testo fatto di pezzi con caratteri diversi (normale, grassetto, corsivo)
 function impagina(ctx,segs,maxW){
@@ -3035,8 +3116,8 @@ function impagina(ctx,segs,maxW){
   if(!r.length&&righe.length>1)righe.pop();
   return righe;
 }
-function creaImmagine(){
-  const d=datiGenera().d;
+function creaImmagine(v){
+  const d=datiFoglio(v,v.prodotti,etDose(v,null));
   const W=1080,P=88,MAX=W-2*P,LH=1.42;
   const SER="Georgia, 'Noto Serif', 'DejaVu Serif', serif";
   const F={intest:"600 44px "+SER,testo:"42px "+SER,forte:"700 42px "+SER,lab:"italic 600 40px "+SER,nota:"40px "+SER};
@@ -3072,19 +3153,31 @@ function creaImmagine(){
   c.fillText("Quaderno · verificare sempre l’etichetta e il disciplinare in vigore",P,yPiede);
   return cv;
 }
-function condividiImmagine(){
-  condividiImmagine._blob=null;condividiImmagine._file=null;
-  const cv=creaImmagine();
-  const box=$("#g-img");
-  box.innerHTML='<img class="img-out" src="'+cv.toDataURL("image/png")+'" alt="Ricetta">'+
-    '<p class="suggerimento">Tieni premuto sull’immagine per salvarla o inviarla, oppure usa i tasti qui sotto.</p>'+
-    '<div class="tre-az" style="margin-top:8px"><button class="ok" data-share>Condividi</button><button data-scarica>Scarica PNG</button></div>';
-  box.scrollIntoView({block:"start"});
-  cv.toBlob(function(b){
-    if(!b)return;
-    condividiImmagine._blob=b;
-    condividiImmagine._file=new File([b],"ricetta-"+(RG.data||"")+".png",{type:"image/png"});
-  },"image/png");
+// tutto nello stesso tocco (niente attese): così il telefono apre davvero il pannello di condivisione
+function pngDaCanvas(cv){
+  const url=cv.toDataURL("image/png"),bin=atob(url.split(",")[1]),a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return {url:url,blob:new Blob([a],{type:"image/png"})};
+}
+function nomeFileRicetta(v){
+  const az=aziendeDi(v).join("-").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  return "ricetta-"+(v.data||oggiISO())+(az?"-"+az.slice(0,40):"")+".png";
+}
+// crea l'immagine del foglio e apre la condivisione (WhatsApp, email…); se il telefono non può, la mostra a schermo
+function condividiRicetta(v,ritorno){
+  const x=pngDaCanvas(creaImmagine(v));
+  let f=null;try{f=new File([x.blob],nomeFileRicetta(v),{type:"image/png"});}catch(e){}
+  IMG={v:v,url:x.url,blob:x.blob,file:f,ritorno:ritorno||null};
+  if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    if(!ritorno)avviso("Ricetta salvata · scegli dove inviarla");
+    navigator.share({files:[f],title:v.titolo||"Ricetta"}).catch(function(err){
+      if(err&&err.name==="AbortError")return;   // hai chiuso tu il pannello
+      mostraImmagine();
+    });
+    return;
+  }
+  mostraImmagine();
+  if(!ritorno)avviso("Ricetta salvata · immagine pronta");
 }
 /* ============================================================
    9. PRODOTTI — catalogo
@@ -3390,7 +3483,10 @@ function apriLettura(id){
   ((v.prodotti||[]).filter(p=>p.nome).length?'<div class="sez"><h3>Miscela \u00b7 '+esc(baseTesto(v))+'</h3>'+
     '<table class="mix"><thead><tr><th>Prodotto</th><th style="text-align:right">Dose</th></tr></thead><tbody>'+
     v.prodotti.filter(p=>p.nome).map(p=>'<tr><td><a href="'+linkEtichetta(p.nome)+'" target="_blank" rel="noopener" style="color:var(--inchiostro);text-decoration:none;border-bottom:1px dotted var(--sanguigna)">'+esc(p.nome)+'</a>'+(p.formulato?'<div style="font-family:var(--mono);font-size:11px;color:var(--inchiostro-2);margin-top:2px">'+esc(p.formulato)+'</div>':"")+(notaProdotto(p.nome)?'<div class="nota-prod" style="margin-top:4px">'+esc(notaProdotto(p.nome))+'</div>':"")+'</td>'+
-    '<td class="dose">'+esc(p.dose)+' '+esc(p.unita||"")+'</td></tr>').join("")+'</tbody></table></div>':"")+
+    '<td class="dose">'+esc(p.dose)+' '+esc(p.unita||"")+'</td></tr>').join("")+'</tbody></table>'+
+    (v.orig&&leggiDose(v.orig.base)?'<p class="conv-da">Convertita da '+esc(testoBase({modo:v.modo,base:v.orig.base}))+': le dosi scritte in origine restano da parte.</p>':"")+
+    (convertibile(v)?'<button class="b-conv" data-converti="'+v.id+'">⇄ Converti a un altro volume</button>':"")+
+    '</div>':"")+
   (v.testo?'<div class="sez"><h3>Note</h3><div class="testo">'+esc(v.testo)+'</div></div>':"")+
   '<div class="sez"><h3>Appunti allegati'+((v.allegati||[]).length?' \u00b7 '+v.allegati.length:"")+'</h3>'+
     ((v.allegati||[]).length?v.allegati.map(a=>'<div class="allegato"><div class="a-tit"><span>'+esc(a.titolo||"Appunto")+'</span><span class="a-data">'+dataIt(a.data)+'</span></div><div class="a-testo">'+esc(a.testo)+'</div></div>').join("")
@@ -3400,8 +3496,8 @@ function apriLettura(id){
     (v.modo?'<button data-rif="'+v.id+'"'+(v.rif?' class="rif-on"':"")+'>'+(v.rif?"Togli dai riferimenti":"Segna come riferimento")+'</button>':"")+
     '<button data-pin="'+v.id+'">'+(v.pin?"Togli evidenza":"Metti in evidenza")+'</button>'+
     '<button data-duplica="'+v.id+'">Duplica</button>'+
-    (v.modo?'<button data-rigenera="'+v.id+'">Genera immagine</button>':"")+
-    '<button data-condividi="'+v.id+'">Condividi</button>'+
+    (v.modo&&(v.prodotti||[]).some(p=>p.nome)?'<button data-cond-img="'+v.id+'">Condividi immagine</button>':"")+
+    '<button data-condividi="'+v.id+'">'+(v.modo?"Condividi testo":"Condividi")+'</button>'+
     '<button class="pericolo" data-elimina="'+v.id+'">Elimina</button></div><div style="height:26px"></div></div>';
   mostraPannello($("#p-lettura"));
 }
@@ -3424,6 +3520,89 @@ function testoCondivisibile(v){
   (v.allegati||[]).forEach(function(a){r.push("");r.push("↳ "+(a.titolo||"Appunto")+" ("+dataIt(a.data)+")");r.push(a.testo);});
   return r.join("\n");
 }
+/* ============================================================
+   11bis. CONVERTI VOLUME (v8.0) — da una ricetta salvata
+   ============================================================ */
+let CV=null;
+// volumi da toccare al volo: quelli delle impostazioni e quelli già usati nelle tue ricette
+function volumiNoti(v){
+  const s={};
+  basiDi(v.modo).forEach(function(b){const x=leggiDose(b.v);if(x&&x.b===undefined&&x.a>0)s[x.a]=1;});
+  DB.voci.forEach(function(x){if(x.modo===v.modo){const l=litriBase(x);if(l)s[l]=1;}});
+  const o=leggiDose(origineDi(v).base);if(o)s[o.a]=1;
+  return Object.keys(s).map(Number).sort((a,b)=>a-b).slice(0,10);
+}
+function apriConverti(id){
+  const v=DB.voci.find(x=>x.id===id);if(!v||!convertibile(v))return;
+  CV={id:id,litri:null};
+  disegnaConverti();
+  mostraPannello($("#p-converti"));
+  setTimeout(function(){const i=$("#cv-litri");if(i)i.focus();},150);
+}
+function disegnaConverti(){
+  const v=DB.voci.find(x=>x.id===CV.id);if(!v)return;
+  const ora=litriBase(v),lo=leggiDose(origineDi(v).base).a,az=aziendeDi(v);
+  const chips=volumiNoti(v).filter(n=>n!==ora);
+  $("#p-converti").innerHTML=
+  '<div class="barra-p"><button class="indietro" data-cv-chiudi>‹ Indietro</button><span class="titolo-p">Converti volume</span><span style="width:56px"></span></div>'+
+  '<div class="wrap"><div class="testata"><h2 style="font-size:22px">'+esc(v.titolo||"(senza titolo)")+'</h2>'+
+    '<p class="suggerimento" style="font-size:13.5px;margin-top:6px">'+dataIt(v.data)+(az.length?' · '+esc(az.join(", ")):"")+
+    ' · adesso è per <b>'+fmtNum(ora)+' litri</b></p></div>'+
+  '<div class="sez"><h3>Nuovo volume d’acqua</h3>'+
+    '<div class="vol-input"><input type="number" inputmode="decimal" min="1" step="any" id="cv-litri" placeholder="es. '+(ora===1500?1000:1500)+'" value="'+(CV.litri||"")+'" enterkeyhint="done"><span>litri</span></div>'+
+    (chips.length?'<div class="cv-chips">'+chips.map(n=>'<button class="cv-chip'+(v.orig&&n===lo?" orig":"")+'" data-cv-l="'+n+'">'+fmtNum(n)+' L'+(v.orig&&n===lo?' · di partenza':"")+'</button>').join("")+'</div>':"")+
+  '</div>'+
+  '<div id="cv-anteprima">'+anteprimaConvertiHTML(v)+'</div>'+
+  '<div style="height:40px"></div></div>';
+}
+function anteprimaConvertiHTML(v){
+  const ora=litriBase(v),n=CV.litri,ok=!!(n&&n>0&&n!==ora);
+  const righe=ok?anteprimaConversione(v,n):(v.prodotti||[]).map(p=>({nome:p.nome,prima:{dose:p.dose,unita:p.unita||""}}));
+  const d=function(x){return esc((String(x.dose||"")+" "+(x.unita||"")).trim())||"—";};
+  const nc=ok?righe.filter(r=>r.nc).length:0;
+  return '<div class="sez"><h3>Miscela</h3><table class="mix"><thead><tr><th>Prodotto</th>'+
+    '<th style="text-align:right">'+fmtNum(ora)+' L</th><th style="text-align:right">'+(ok?fmtNum(n)+' L':"nuovo")+'</th></tr></thead><tbody>'+
+    righe.filter(r=>r.nome).map(r=>'<tr><td>'+esc(r.nome)+'</td><td class="dose cv-prima">'+d(r.prima)+'</td>'+
+      '<td class="dose cv-dopo">'+(ok?d(r.dopo)+(r.nc?'<span class="cv-nc">invariata</span>':""):"…")+'</td></tr>').join("")+
+    '</tbody></table>'+
+    (nc?'<p class="conv-da">'+nc+(nc===1?" dose resta invariata":" dosi restano invariate")+': le percentuali non dipendono dal volume e le dosi scritte a parole non si possono ricalcolare.</p>':"")+
+  '</div>'+
+  (ok?'<div class="cv-az"><button class="b-avanti" data-cv-applica>Converti la ricetta a '+fmtNum(n)+' litri</button>'+
+      '<button class="b-cv-copia" data-cv-copia>Lasciala com’è e crea una copia a '+fmtNum(n)+' litri</button></div>'+
+      '<p class="conv-da">Cambiano solo il volume e le dosi. Puoi convertire di nuovo quando vuoi: si riparte sempre dalle dosi scritte in origine.</p>'
+    :'<p class="suggerimento" style="margin:10px 2px">'+(n&&n===ora?"La ricetta è già per "+fmtNum(ora)+" litri.":"Scrivi i litri oppure tocca un volume qui sopra.")+'</p>');
+}
+function aggiornaAnteprimaCV(){
+  const v=DB.voci.find(x=>x.id===CV.id);if(!v)return;
+  $("#cv-anteprima").innerHTML=anteprimaConvertiHTML(v);
+}
+$("#p-converti").addEventListener("input",function(e){
+  if(e.target.id!=="cv-litri"||!CV)return;
+  const x=leggiDose(e.target.value);
+  CV.litri=x&&x.b===undefined&&x.a>0?x.a:null;
+  aggiornaAnteprimaCV();
+});
+$("#p-converti").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="cv-litri"){e.preventDefault();e.target.blur();}});
+$("#p-converti").addEventListener("click",function(e){
+  const t=e.target;if(!CV)return;
+  const v=DB.voci.find(x=>x.id===CV.id);
+  if(t.closest("[data-cv-chiudi]")||!v){if(v)apriLettura(v.id);else{chiudiPannelli();aggiornaDopoModifica();}return;}
+  const ch=t.closest("[data-cv-l]");
+  if(ch){CV.litri=+ch.dataset.cvL;const i=$("#cv-litri");if(i)i.value=CV.litri;aggiornaAnteprimaCV();return;}
+  const n=CV.litri;if(!n)return;
+  if(t.closest("[data-cv-applica]")){
+    applicaConversione(v,n);salva();apriLettura(v.id);
+    avviso("Ricetta convertita a "+fmtNum(n)+" litri");return;
+  }
+  if(t.closest("[data-cv-copia]")){
+    const c=JSON.parse(JSON.stringify(v));
+    c.id=nuovoId();c.creato=Date.now();c.allegati=[];c.pin=false;c.rif=false;
+    applicaConversione(c,n);
+    DB.voci.unshift(c);salva();apriLettura(c.id);
+    avviso("Copia a "+fmtNum(n)+" litri nel diario");
+  }
+});
+
 /* ============================================================
    12. ARCHIVIO
    ============================================================ */
@@ -4031,7 +4210,7 @@ $("#p-ricetta").addEventListener("click",function(e){
     return;
   }
   if(t.closest("[data-info]")){leggiRicetta();infoMiscela();return;}
-  if(t.closest("[data-genera]")){apriGenera();return;}
+  if(t.closest("[data-concludi]")){apriFine();return;}
 });
 $("#p-ricetta").addEventListener("change",function(e){
   const el=e.target;
@@ -4100,42 +4279,31 @@ $("#p-info").addEventListener("click",function(e){if(e.target.closest("[data-chi
 
 $("#p-genera").addEventListener("click",function(e){
   const t=e.target;
-  if(t.closest("[data-torna]")||t.closest("[data-mod-ricetta]")){
-    mostraPannello($("#p-ricetta"));RIC_TOP=true;disegnaRicetta();return;}
-  const sc=t.closest("[data-sc]");
-  if(sc){G.scelta=sc.dataset.sc;if(G.scelta==="base")G.litri=null;disegnaGenera("scelta");return;}
-  if(t.closest("[data-avanti]")){
-    if(G.scelta==="conv"){
-      const n=numDose($("#g-litri")?$("#g-litri").value:"");
-      if(!n||n<=0){avviso("Scrivi il volume in litri");return;}
-      G.litri=n;
-    }
-    disegnaGenera("anteprima");$("#p-genera").scrollTop=0;return;
-  }
-  if(t.closest("[data-indietro]")||t.closest("[data-mod-dose]")){
-    if(t.closest("[data-mod-dose]"))G.scelta="conv";
-    disegnaGenera("scelta");$("#p-genera").scrollTop=0;return;
-  }
-  if(t.closest("[data-conferma]")){
-    registraRicetta(RG);RES=true;
-    condividiImmagine();
-    avviso("Ricetta salvata e immagine pronta");
+  if(!IMG)return;
+  if(t.closest("[data-img-chiudi]")){
+    const id=IMG.ritorno;
+    if(id&&DB.voci.some(x=>x.id===id))apriLettura(id);else{chiudiPannelli();aggiornaDopoModifica();}
     return;
   }
   if(t.closest("[data-share]")){
-    const f=condividiImmagine._file;
-    if(f&&navigator.canShare&&navigator.canShare({files:[f]}))
-      navigator.share({files:[f],title:RG.titolo||"Ricetta"}).catch(function(){});
+    const f=IMG.file;
+    if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}))
+      navigator.share({files:[f],title:IMG.v.titolo||"Ricetta"}).catch(function(){});
     else avviso("Tieni premuto sull’immagine per condividerla");
     return;
   }
   if(t.closest("[data-scarica]")){
-    const b=condividiImmagine._blob;
-    if(!b){avviso("Immagine non pronta");return;}
-    const u=URL.createObjectURL(b),a=document.createElement("a");
-    a.href=u;a.download="ricetta-"+(RG.data||"")+".png";document.body.appendChild(a);a.click();
+    const u=URL.createObjectURL(IMG.blob),a=document.createElement("a");
+    a.href=u;a.download=nomeFileRicetta(IMG.v);document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(u);a.remove();},400);
   }
+});
+/* --- FINE RICETTA: salva nel diario oppure salva e condividi --- */
+$("#sheet-fine").addEventListener("click",function(e){
+  const t=e.target;
+  if(t.closest("[data-fine-chiudi]")){chiudiFine();return;}
+  const f=t.closest("[data-fine]");
+  if(f)concludi(f.dataset.fine);
 });
 
 /* --- SCHEDA --- */
@@ -4228,11 +4396,10 @@ $("#p-lettura").addEventListener("click",function(e){
     (v.prodotti||[]).forEach(function(p){if(p.dose){p.ok=false;p.auto=true;}});
     if(v.modo){R=preparaRicetta(v);RES=false;avviaEditor();avviso("Copia: conferma le dosi in rosso");}
     return;}
-  const rg=t.closest("[data-rigenera]");
-  if(rg){R=JSON.parse(JSON.stringify(DB.voci.find(x=>x.id===rg.dataset.rigenera)));
-    (R.prodotti||[]).forEach(function(p){p.ok=true;});
-    preparaRicetta(R);RES=true;PASSO=1;PASSO_PREC=1;DIR=1;PICK=null;AGGCOL=false;MOSSO=-1;RIC_TOP=true;
-    disegnaRicetta();apriGenera();return;}
+  const ci=t.closest("[data-cond-img]");
+  if(ci){const v=DB.voci.find(x=>x.id===ci.dataset.condImg);if(v)condividiRicetta(v,v.id);return;}
+  const cv=t.closest("[data-converti]");
+  if(cv){apriConverti(cv.dataset.converti);return;}
   const co=t.closest("[data-condividi]");
   if(co){const v=DB.voci.find(x=>x.id===co.dataset.condividi),x=testoCondivisibile(v);
     if(navigator.share)navigator.share({title:v.titolo,text:x}).catch(function(){});
@@ -4487,6 +4654,7 @@ $("#p-ricetta").addEventListener("keydown",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
   if(!$("#sheet-cart").hidden){chiudiSheet();return;}
+  if(!$("#sheet-fine").hidden){chiudiFine();return;}
   if($$(".pannello").some(p=>!p.hidden))chiudiPannelli();
 });
 document.addEventListener("click",function(e){
