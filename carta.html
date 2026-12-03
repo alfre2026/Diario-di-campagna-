@@ -1075,6 +1075,62 @@ table.mix td.cv-dopo{font-weight:700}
 .fine-op.forte .fo-s{color:rgba(255,255,255,.85)}
 .fine-op:active{transform:translateY(1px)}
 .fine-ann{display:block;margin:6px auto 0;padding:12px;font-size:14px;color:var(--inchiostro-2)}
+
+/* ============ v8.1 — CARTA SU TUTTE LE SUPERFICI CHIARE ============
+   Ogni superficie chiara (schede, bottoni, barre, campi, tendine, fogli della ricetta) ha la sua grana:
+   più leggera del fondo, così i fogli restano un po' più chiari del tavolo su cui stanno.
+   Le superfici scure o colorate (bottoni pieni, scelte attive) restano lisce. */
+:root{
+  --grana-f:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='13' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .13 0 0 0 .16 0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+  --grana-m:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='m' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='3' seed='21' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .22 0 0 0 .20 -.03'/></filter><rect width='100%25' height='100%25' filter='url(%23m)'/></svg>");
+  --grana:var(--grana-f),var(--grana-m);
+  --grana-tavolo:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .13 0 0 0 .13 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='640'><filter id='m' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='3' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .22 0 0 0 .20 -.02'/></filter><rect width='100%25' height='100%25' filter='url(%23m)'/></svg>");
+}
+/* barre, fogli dal basso */
+header.top,.barra-p,.tab-basso,.sh-box,.tab-basso button.on .tab-ic,.tab-basso #btn-blocchi:not(.on),
+/* pagina Ricette e quaderno */
+.icona-btn,.chip:not(.on),.cerca,.scheda,.b-menu:not(.forte),.b-menu .bm-n,.cart-r,.vuoto,.home-vuoto,.tag,
+.segm,.qd-filtri-b:not(.on),.pf,.tdn,.tdn-q,.tdn-c,.tdn-sez.ap .tdn-h,.tdn-mesi button:not(.on),.tdn-piede,.tdn-piede button:not(.ok),
+/* bottoni e campi */
+.mini,.azioni-d button:not(.rif-on),.b-etichetta,.aggiungi-cat input,.scelta:not(.on),.sugg-box,.interr button:not(.on),
+.campo input[type=text],.campo input[type=date],.campo input[type=number],.campo textarea:not(#par-testo),
+.p-campo input,.p-campo select,.ri-corpo input[type=text],.ri-frecce button,.voce-imp .bm-n,.barra-az button,
+#p-impostazioni textarea,
+/* catalogo, consultorio, disciplinari, appunti */
+.cat-card,.card-col,.r3,.nota-p,.calendario,.nastro,.card-sug,.disc-card,.disc-ed,
+.par,.par-fr,.par-n,.tag-chip,.allegato,.blocco-alleg,
+/* compilazione e ricetta finale */
+.foglio,.lingua,.pick-menu,.pk-oggi,.prod,.blocco,.dett-tit,.passi .passo,
+.scelta-vol button,.vol-input input,.tre-az button:not(.ok),.anteprima,
+/* conversione del volume e fine ricetta */
+.b-conv,.cv-chip,.b-cv-copia,.fine-op:not(.forte){
+  background-image:var(--grana)!important;background-repeat:repeat!important;background-size:auto!important;background-position:0 0!important}
+/* dentro il foglio i campi sono trasparenti: niente doppia grana */
+#p-ricetta .foglio .prod,#p-ricetta .foglio .pick-b{background-image:none!important}
+/* il tavolo su cui stanno i fogli della ricetta: stessa carta del fondo, nel suo colore */
+#p-ricetta,#p-genera{background-image:var(--grana-tavolo)}
+/* tendine con la freccia: freccia + grana */
+.campo select,.base-riga select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--inchiostro-2) 50%),linear-gradient(135deg,var(--inchiostro-2) 50%,transparent 50%),var(--grana)!important;
+  background-position:calc(100% - 15px) 55%,calc(100% - 11px) 55%,0 0,0 0!important;
+  background-size:5px 5px,5px 5px,auto,auto!important;background-repeat:no-repeat,no-repeat,repeat,repeat!important}
+/* fogli a righe degli appunti: righe + grana */
+#par-testo,.mie-note textarea,.pd-nota textarea{
+  background-image:repeating-linear-gradient(transparent 0 33px,rgba(70,90,140,.15) 33px 34px),var(--grana)!important;
+  background-attachment:local,local,local!important}
+
+/* ============ v8.1 — cronologico diviso per azienda ============ */
+.sg-az{display:flex;align-items:baseline;gap:8px;margin:16px 0 8px;padding:1px 0 1px 10px;border-left:3px solid var(--c);
+  font-family:var(--sans);font-size:12px;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--c)}
+.divisorio+.sg-az{margin-top:6px}
+.sg-az .sg-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-az .sg-n{flex:0 0 auto;font-weight:600;letter-spacing:0;color:var(--inchiostro-2)}
+
+/* ============ v8.1 — avversità dal foglio in basso ============ */
+.sh-cerca-avv{margin:4px 0 6px}
+.opz.nuova .ck{background:var(--acc-tenue);border-color:var(--acc);color:var(--acc);font:700 16px/1 var(--sans)}
+.opz.nuova .ck::after{content:none}
+.opz.nuova .ot b{color:var(--acc);font-weight:650}
 </style>
 </head>
 <body>
@@ -2220,7 +2276,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.0 (veste carta) — 03/12/2026";
+const VERSIONE_APP="v8.1 — 03/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -2563,22 +2619,35 @@ function disegnaFiltriStorico(){
 function aggiornaQuaderno(){disegnaFiltriStorico();disegnaLista();}
 
 /* ---------- quaderno di campagna: elenchi ---------- */
-function gruppoHTML(tit,voci,tinta){
+function gruppoHTML(tit,voci,tinta,perAz){
   const st=tinta?' style="--c:'+tinta+'"':"";
   return '<div class="divisorio"><span class="linguetta'+(tinta?" tinta":"")+'"'+st+'>'+esc(tit)+'</span>'+
-    '<span class="n-gruppo">'+voci.length+'</span><span class="coda'+(tinta?" tinta":"")+'"'+st+'></span></div>'+voci.map(schedaHTML).join("");
+    '<span class="n-gruppo">'+voci.length+'</span><span class="coda'+(tinta?" tinta":"")+'"'+st+'></span></div>'+
+    (perAz?perAziendaHTML(voci):voci.map(schedaHTML).join(""));
+}
+/* v8.1: dentro il mese le ricette si dividono per azienda. L'azienda con la ricetta più recente viene prima,
+   e dentro ogni azienda si va dalla più recente alla più vecchia. Una ricetta fatta per più aziende
+   compare una volta sola, sotto i nomi di tutte. */
+function perAziendaHTML(voci){
+  const g={},o=[];
+  voci.forEach(function(v){const k=chiaviAz(v).join("|");if(!g[k]){g[k]=[];o.push(k);}g[k].push(v);});
+  return o.map(function(k){
+    const chiavi=k.split("|"),nome=chiavi.map(nomeAz).join(" · ");
+    return '<div class="sg-az" style="--c:'+tintaAz(chiavi[0])+'"><span class="sg-nome">'+esc(nome)+'</span><span class="sg-n">'+g[k].length+'</span></div>'+
+      g[k].map(schedaHTML).join("");
+  }).join("");
 }
 /* dalla più recente alla più vecchia; le voci «in evidenza» restano in cima */
-function elencoCrono(voci,perAnno){
+function elencoCrono(voci,perAnno,perAz){
   const pin=voci.filter(v=>v.pin),resto=voci.filter(v=>!v.pin);
-  let h=pin.length?gruppoHTML("In evidenza",pin,"var(--ocra)"):"";
+  let h=pin.length?gruppoHTML("In evidenza",pin,"var(--ocra)",perAz):"";
   const g={},o=[];
   resto.forEach(function(v){
     const y=annoValido(v),m=meseDi(v);
     const k=y===null?"Senza data":(perAnno?String(y):MESI_LUNGHI[m]+" "+y);
     if(!g[k]){g[k]=[];o.push(k);}g[k].push(v);
   });
-  o.forEach(function(k){h+=gruppoHTML(k,g[k]);});
+  o.forEach(function(k){h+=gruppoHTML(k,g[k],null,perAz);});
   return h;
 }
 function cartellaAzHTML(k,voci){
@@ -2614,7 +2683,8 @@ function disegnaLista(){
       (voci.length?elencoCrono(voci,true):vuotoHTML());
     return;
   }
-  cont.innerHTML=voci.length?elencoCrono(voci,false):vuotoHTML();
+  /* cronologico: per mese e, dentro il mese, per azienda (se il filtro è su una sola azienda la divisione non serve) */
+  cont.innerHTML=voci.length?elencoCrono(voci,false,S.az.length!==1):vuotoHTML();
 }
 
 /* ============================================================
@@ -2634,7 +2704,7 @@ function disegnaHome(){
     '<button class="b-menu grande forte" data-vai="nuova" style="--c:'+col+'">'+
       '<span><span class="bm-t">Nuova ricetta</span><span class="bm-s">Fogliare, radicale o diserbo</span></span></button>'+
     '<button class="b-menu grande" data-vai="cerca" style="--c:'+col+'">'+
-      '<span><span class="bm-t">Cerca ricette</span><span class="bm-s">Dalla più recente alla più vecchia</span></span>'+
+      '<span><span class="bm-t">Cerca ricette</span><span class="bm-s">Dalla più recente, divise per azienda</span></span>'+
       '<span class="bm-n">'+nTot+'</span></button>';
   const l=cartelleOrdinate();
   box.innerHTML='<div class="divisorio"><span class="linguetta">Le mie cartelle</span><span class="n-gruppo">'+l.length+'</span><span class="coda"></span></div>'+
@@ -2694,10 +2764,65 @@ function eliminaCartella(id){
 let SHEET=null;
 function apriSheetCartelle(id){
   if(!DB.voci.some(v=>v.id===id))return;
-  SHEET={id:id};disegnaSheet();$("#sheet-cart").hidden=false;
+  SHEET={id:id,tipo:"cart"};disegnaSheet();$("#sheet-cart").hidden=false;
+}
+/* v8.1: lo stesso foglio dal basso serve a mettere o togliere le avversità di una ricetta già salvata */
+function apriSheetAvv(id){
+  if(!DB.voci.some(v=>v.id===id))return;
+  SHEET={id:id,tipo:"avv",q:""};disegnaSheet();$("#sheet-cart").hidden=false;
+}
+function avvVoce(v){const col=coltureDi(v);return DB.avversita.filter(a=>!a.colture.length||a.colture.some(c=>col.indexOf(c)>=0));}
+function contaAvv(){const n={};DB.voci.forEach(function(x){(x.avversita||[]).forEach(function(id){n[id]=(n[id]||0)+1;});});return n;}
+function righeSheetAvv(v){
+  const q=(SHEET.q||"").trim(),sel=v.avversita||[],n=contaAvv();
+  const ok=a=>!q||norm(a.nome).indexOf(norm(q))>=0;
+  const scelte=sel.map(id=>DB.avversita.find(a=>a.id===id)).filter(Boolean);
+  let altre=avvVoce(v).filter(a=>sel.indexOf(a.id)<0);
+  // scritta per intero, si trova anche se finora era legata a un'altra coltura
+  if(q)DB.avversita.forEach(function(a){if(norm(a.nome)===norm(q)&&sel.indexOf(a.id)<0&&altre.indexOf(a)<0)altre.unshift(a);});
+  const l=scelte.filter(ok).concat(altre.filter(ok));
+  const nuovo=q&&!DB.avversita.some(a=>norm(a.nome)===norm(q));
+  return (nuovo?'<button class="opz nuova" data-sh-avv-nuova><span class="ck">+</span><span class="ot"><b>Aggiungi «'+esc(q)+'»</b>'+
+      '<i>Entra nell’elenco delle avversità e la metti su questa ricetta</i></span></button>':"")+
+    l.map(a=>'<button class="opz'+(sel.indexOf(a.id)>=0?" on":"")+'" data-sh-avv="'+a.id+'"><span class="ck"></span>'+
+      '<span class="ot"><b>'+esc(a.nome)+'</b>'+(a.gruppo?'<i>'+esc(a.gruppo)+'</i>':"")+'</span><span class="onum">'+(n[a.id]||"")+'</span></button>').join("")+
+    (!l.length&&!nuovo?'<p class="sh-sotto" style="margin-top:10px">Nessuna avversità corrisponde.</p>':"");
+}
+function disegnaSheetAvv(v){
+  $("#sheet-cart .sh-box").setAttribute("aria-label","Avversità della ricetta");
+  $("#sh-corpo").innerHTML='<div class="sh-tit">Avversità bersaglio</div><p class="sh-sotto">'+esc(v.titolo||"(senza titolo)")+' · '+dataIt(v.data)+'</p>'+
+    '<div class="aggiungi-cat sh-cerca-avv"><input type="text" id="sh-avv-q" value="'+esc(SHEET.q||"")+'" placeholder="Cerca, oppure scrivi un nome nuovo" autocomplete="off" enterkeyhint="done"></div>'+
+    '<div id="sh-avv-lista">'+righeSheetAvv(v)+'</div>'+
+    '<button class="b-avanti" data-sh-chiudi style="margin-top:16px">Fatto</button>';
+}
+function voceSheet(){return DB.voci.find(x=>x.id===(SHEET||{}).id)||null;}
+function toggleAvvSheet(id,b){
+  const v=voceSheet();if(!v)return;
+  v.avversita=v.avversita||[];
+  const i=v.avversita.indexOf(id);
+  if(i>=0)v.avversita.splice(i,1);
+  else{
+    v.avversita.push(id);
+    const a=DB.avversita.find(x=>x.id===id);
+    if(a&&a.colture.length)coltureDi(v).forEach(function(c){if(a.colture.indexOf(c)<0)a.colture.push(c);});
+  }
+  v.modificato=Date.now();salva();
+  if(b){b.classList.toggle("on",i<0);const n=b.querySelector(".onum");if(n)n.textContent=contaAvv()[id]||"";}
+}
+function aggiungiAvvSheet(){
+  const v=voceSheet(),q=(SHEET.q||"").trim();if(!v||!q)return;
+  const a=trovaOCreaAvv(q,coltureDi(v));if(!a)return;
+  v.avversita=v.avversita||[];
+  if(v.avversita.indexOf(a.id)<0)v.avversita.push(a.id);
+  v.modificato=Date.now();salva();
+  SHEET.q="";const i=$("#sh-avv-q");if(i)i.value="";
+  $("#sh-avv-lista").innerHTML=righeSheetAvv(v);
+  avviso("Messa: «"+a.nome+"»");
 }
 function disegnaSheet(){
   const v=DB.voci.find(x=>x.id===SHEET.id);if(!v){chiudiSheet();return;}
+  if(SHEET.tipo==="avv"){disegnaSheetAvv(v);return;}
+  $("#sheet-cart .sh-box").setAttribute("aria-label","Cartelle della ricetta");
   const l=cartelleOrdinate();
   $("#sh-corpo").innerHTML='<div class="sh-tit">Metti in cartella</div><p class="sh-sotto">'+esc(v.titolo||"(senza titolo)")+' · '+dataIt(v.data)+'</p>'+
     (l.length?'<div>'+l.map(function(c){
@@ -3086,9 +3211,22 @@ function fasiRicetta(){
   return f;
 }
 function avvRicetta(){return DB.avversita.filter(a=>!a.colture.length||a.colture.some(x=>R.colture.indexOf(x)>=0));}
+/* v8.1: un'avversità che manca si aggiunge al vocabolario scrivendone il nome.
+   Se esiste già con quel nome (magari per un'altra coltura) si usa quella e le si aggiunge la coltura. */
+function trovaOCreaAvv(nome,colture){
+  nome=String(nome||"").replace(/\s+/g," ").trim();if(!nome)return null;
+  const col=(colture||[]).filter(Boolean);
+  let a=DB.avversita.find(x=>norm(x.nome)===norm(nome));
+  if(a){if(a.colture.length)col.forEach(function(c){if(a.colture.indexOf(c)<0)a.colture.push(c);});return a;}
+  a={id:nuovoId(),nome:nome.charAt(0).toUpperCase()+nome.slice(1),colture:col,gruppo:"Aggiunte da me",schedaId:null};
+  DB.avversita.push(a);
+  return a;
+}
 
 /* ---------- selettori a scomparsa ---------- */
 function liberoPick(k){return k==="var"||k==="az"||k==="cart";}
+/* elenchi in cui si può scrivere un nome nuovo; l'avversità si aggiunge solo toccando «aggiungi» */
+function nuovoPick(k){return liberoPick(k)||k==="avv";}
 function elencoPick(k){
   if(k==="var")return elencoVarieta().map(x=>({v:x,t:x}));
   if(k==="az")return elencoAziende().map(x=>({v:x,t:x}));
@@ -3113,7 +3251,11 @@ function aggiungiScelta(k,v){
   if(k==="var"){if(!R.varieta.some(x=>norm(x)===norm(v)))R.varieta.push(v);}
   else if(k==="az"){if(!R.aziende.some(x=>norm(x)===norm(v)))R.aziende.push(v);}
   else if(k==="fase"){R.fase=v;PICK=null;}
-  else if(k==="avv"){if(R.avversita.indexOf(v)<0)R.avversita.push(v);}
+  else if(k==="avv"){
+    let id=v;
+    if(!DB.avversita.some(x=>x.id===v)){const a=trovaOCreaAvv(v,R.colture);if(!a)return;id=a.id;avviso("Aggiunta all’elenco: «"+a.nome+"»");}
+    if(R.avversita.indexOf(id)<0)R.avversita.push(id);
+  }
   else if(k==="cart"){
     // un nome nuovo scritto qui crea la cartella
     const c=cartella(v)||creaCartella(v);
@@ -3130,10 +3272,10 @@ function togliScelta(k,i){
 function righePick(k,q){
   const el=elencoPick(k),gia=giaPick(k);
   const l=el.filter(x=>!gia.some(g=>norm(g)===norm(x.v))&&(!q||norm(x.t).indexOf(norm(q))>=0));
-  const nuovo=liberoPick(k)&&q&&!el.some(x=>norm(x.t)===norm(q))&&!gia.some(g=>norm(g)===norm(q));
+  const nuovo=nuovoPick(k)&&q&&!el.some(x=>norm(x.t)===norm(q))&&!gia.some(g=>norm(nomePick(k,g))===norm(q));
   const righe=l.map(x=>'<button class="pk-r" data-scegli="'+k+'" data-val="'+esc(x.v)+'">'+esc(x.t)+'</button>').join("")+
     (nuovo?'<button class="pk-r nuova" data-scegli="'+k+'" data-val="'+esc(q)+'"><span class="pk-n">aggiungi</span>'+esc(q)+'</button>':"");
-  return righe||'<div class="pk-vuoto">'+(liberoPick(k)?
+  return righe||'<div class="pk-vuoto">'+(nuovoPick(k)?
     "Nessun nome corrisponde. Scrivilo qui sopra e tocca \u00abaggiungi\u00bb.":
     "Nessuna voce corrisponde. Le voci si aggiungono da Impostazioni.")+'</div>';
 }
@@ -3142,7 +3284,7 @@ function pickerHTML(k,etichetta){
   return '<div class="pick'+(ap?" ap":"")+'">'+
     '<button class="pick-b" data-pick-apri="'+k+'"><span class="pk-i">'+(ap?"\u00d7":"+")+'</span>'+esc(ap?"Chiudi l\u2019elenco":etichetta)+'</button>'+
     (ap?'<div class="pick-menu">'+
-      '<input type="text" id="r-'+k+'" placeholder="'+(liberoPick(k)?"Scrivi, oppure scegli qui sotto":"Filtra l\u2019elenco")+'" autocomplete="off">'+
+      '<input type="text" id="r-'+k+'" placeholder="'+(liberoPick(k)?"Scrivi, oppure scegli qui sotto":(k==="avv"?"Cerca, oppure scrivi un nome nuovo":"Filtra l\u2019elenco"))+'" autocomplete="off">'+
       '<div class="pick-lista" data-lista="'+k+'">'+righePick(k,"")+'</div>'+
     '</div>':"")+'</div>';
 }
@@ -3230,7 +3372,7 @@ function passoTre(){
   '<details class="f-facolt"'+(ap?" open":"")+'><summary>Facoltativi · fase, avversità, cartelle, titolo</summary>'+
     '<span class="bl-t"><b>Fase fenologica</b>Serve a ritrovare la ricetta nel momento giusto della stagione.</span>'+
     pilloleScelte("fase")+pickerHTML("fase",R.fase?"Cambia fase fenologica":"Scegli la fase fenologica")+
-    '<span class="bl-t"><b>Avversità bersaglio</b>È il filtro che userai per ritrovare tutto quello che hai fatto contro quel problema.</span>'+
+    '<span class="bl-t"><b>Avversità bersaglio</b>È il filtro che userai per ritrovare tutto quello che hai fatto contro quel problema. Se manca, scrivila e tocca «aggiungi».</span>'+
     pilloleScelte("avv")+pickerHTML("avv","Aggiungi avversità")+
     '<span class="bl-t"><b>Cartelle</b>Le raccolte della pagina Ricette in cui ritrovarla. Puoi scrivere il nome di una cartella nuova.</span>'+
     pilloleScelte("cart")+pickerHTML("cart","Metti in una cartella")+
@@ -3760,7 +3902,10 @@ function apriLettura(id){
     '<dt>Coltur'+(coltureDi(v).length>1?"e":"a")+'</dt><dd>'+esc(nomiColture(v))+(varietaDi(v).length?"<br><i style='color:var(--inchiostro-2)'>"+esc(varietaDi(v).join(", "))+"</i>":"")+'</dd>'+
     (az.length?'<dt>Azienda</dt><dd>'+az.map(esc).join("<br>")+'</dd>':"")+
     (v.fase?'<dt>Fase</dt><dd>'+esc(v.fase)+'</dd>':"")+
-    (avvObj.length?'<dt>Avversità</dt><dd>'+avvObj.map(a=>a.schedaId?'<a href="#" data-vai-scheda="'+a.schedaId+'" style="color:var(--sanguigna)">'+esc(a.nome)+' ›</a>':esc(a.nome)).join("<br>")+'</dd>':"")+
+    /* v8.1: l'avversità si mette o si cambia anche a ricetta già salvata */
+    '<dt>Avversità</dt><dd>'+(avvObj.length?avvObj.map(a=>a.schedaId?'<a href="#" data-vai-scheda="'+a.schedaId+'" style="color:var(--sanguigna)">'+esc(a.nome)+' ›</a>':esc(a.nome)).join("<br>")+'<br>'
+      :'<span style="color:var(--inchiostro-2)">nessuna</span> ')+
+      '<button class="link-cart" data-avv-voce="'+v.id+'">'+(avvObj.length?"cambia ›":"aggiungi ›")+'</button></dd>'+
     '<dt>Cartelle</dt><dd>'+(ca.length?ca.map(c=>esc(nomeCartella(c))).join(", ")+' ':'<span style="color:var(--inchiostro-2)">nessuna</span> ')+
       '<button class="link-cart" data-cart-voce="'+v.id+'">'+(ca.length?"cambia ›":"metti in cartella ›")+'</button></dd>'+
     '</dl></div>'+
@@ -4285,9 +4430,20 @@ document.addEventListener("click",function(e){
   const b=e.target.closest("[data-cart-voce]");if(!b)return;
   e.preventDefault();apriSheetCartelle(b.dataset.cartVoce);
 });
+document.addEventListener("click",function(e){
+  const b=e.target.closest("[data-avv-voce]");if(!b)return;
+  e.preventDefault();apriSheetAvv(b.dataset.avvVoce);
+});
+$("#sheet-cart").addEventListener("input",function(e){
+  if(e.target.id!=="sh-avv-q"||!SHEET)return;
+  SHEET.q=e.target.value;const v=voceSheet();if(v)$("#sh-avv-lista").innerHTML=righeSheetAvv(v);
+});
 $("#sheet-cart").addEventListener("click",function(e){
   const t=e.target;
   if(t.closest("[data-sh-chiudi]")){chiudiSheet();return;}
+  const av=t.closest("[data-sh-avv]");
+  if(av){toggleAvvSheet(av.dataset.shAvv,av);return;}
+  if(t.closest("[data-sh-avv-nuova]")){aggiungiAvvSheet();return;}
   const c=t.closest("[data-sh-cart]");
   if(c){
     const v=DB.voci.find(x=>x.id===(SHEET||{}).id);if(!v)return;
@@ -4297,7 +4453,11 @@ $("#sheet-cart").addEventListener("click",function(e){
   }
   if(t.closest("[data-sh-crea]"))creaDaSheet();
 });
-$("#sheet-cart").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="sh-nuova"){e.preventDefault();creaDaSheet();}});
+$("#sheet-cart").addEventListener("keydown",function(e){
+  if(e.key!=="Enter")return;
+  if(e.target.id==="sh-nuova"){e.preventDefault();creaDaSheet();}
+  else if(e.target.id==="sh-avv-q"){e.preventDefault();SHEET.q=e.target.value;aggiungiAvvSheet();}
+});
 
 $("#sez-suggerimenti").addEventListener("click",function(e){
   const s=e.target.closest("[data-scheda]");if(s){apriScheda(s.dataset.scheda);return;}
