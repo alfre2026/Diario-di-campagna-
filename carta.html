@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#fbf7ee">
 <title>Quaderno — diario tecnico di campo</title>
 <style>
@@ -1131,6 +1131,59 @@ header.top,.barra-p,.tab-basso,.sh-box,.tab-basso button.on .tab-ic,.tab-basso #
 .opz.nuova .ck{background:var(--acc-tenue);border-color:var(--acc);color:var(--acc);font:700 16px/1 var(--sans)}
 .opz.nuova .ck::after{content:none}
 .opz.nuova .ot b{color:var(--acc);font-weight:650}
+
+/* ============ v8.2 — COLORE DELLA RICETTA, TITOLI INTERI, INDIETRO IN BASSO, TASTIERA ============ */
+/* il titolo della ricetta si legge tutto, anche nell'elenco */
+.tit-s{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
+.scheda-w>.scheda{min-height:96px}
+/* il pallino colorato: sempre a destra, sotto l'icona della cartella */
+.segno-p{display:inline-block;flex:none;width:22px;height:22px;border-radius:50%;background:var(--s,#999);vertical-align:-5px;
+  box-shadow:0 0 0 2px var(--carta-2),0 0 0 3px rgba(42,38,32,.16),inset 0 -2px 0 rgba(0,0,0,.14)}
+.segno-p.nessuno{width:20px;height:20px;background:transparent;box-shadow:none;border:1.6px dashed rgba(122,114,102,.65)}
+.segno-p.mini{width:12px;height:12px;vertical-align:-1px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.15)}
+.scheda-segno{position:absolute;bottom:3px;right:3px;width:42px;height:42px;border-radius:999px;display:grid;place-items:center}
+.scheda-segno:active{background:var(--acc-tenue)}
+.pf.segni{background:var(--carta-2);color:var(--inchiostro);border:1px solid var(--riga);gap:6px}
+.opz-seg{gap:13px;padding:12px 2px}
+.opz-seg .segno-p{width:28px;height:28px}
+.opz-seg .segno-p.nessuno{width:26px;height:26px}
+.opz-seg .ot b{font-size:16px}
+.opz-seg .ot i{font-size:13px}
+.opz-seg .ck{border-radius:50%}
+.seg-edit{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid var(--riga)}
+.seg-edit .segno-p{width:28px;height:28px}
+.seg-edit input{flex:1;min-width:0;padding:11px 12px;background:var(--carta-2);border:1px solid var(--riga);border-radius:12px;font-size:16px}
+.seg-edit input:focus{outline:none;border-color:var(--acc)}
+.dd-segno{display:inline-flex;align-items:center;gap:8px;margin-right:6px}
+.dd-segno .segno-p{width:18px;height:18px}
+/* nella compilazione: fila di pallini da toccare */
+.f-segni{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0}
+.f-segno-b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.f-segno-b .segno-p{width:28px;height:28px;box-shadow:0 0 0 2px #FBF8EF,0 0 0 3px rgba(30,39,51,.15)}
+.f-segno-b.on .segno-p{box-shadow:0 0 0 3px #FBF8EF,0 0 0 5px #1E2733}
+.f-segno-desc{margin:6px 0 0;font-family:var(--sans);font-size:13.5px;color:rgba(30,39,51,.65)}
+/* sul foglio finale: il pallino in alto a destra, con il nome del colore */
+.foglio.finale{position:relative}
+.foglio.finale.con-segno .f-intest{padding-right:56px}
+.f-segno-fin{position:absolute;top:20px;right:18px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-family:var(--sans);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:rgba(30,39,51,.6)}
+.f-segno-fin .segno-p{width:32px;height:32px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.14)}
+
+/* tasto indietro in basso, a portata di pollice */
+.b-indietro{position:fixed;left:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9996;width:56px;height:56px;border-radius:50%;
+  display:grid;place-items:center;background:#2a2620;color:#fbf7ee;border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 12px 26px -10px rgba(42,38,32,.8),0 2px 6px rgba(42,38,32,.25)}
+.b-indietro svg.ic{width:27px;height:27px;stroke-width:2.3}
+.b-indietro:active{transform:scale(.93)}
+.b-indietro[hidden]{display:none}
+
+/* tastiera aperta: via la barra in basso e la freccia, spazio sotto per far salire il campo */
+:root{--tastiera:0px}
+body.tastiera .tab-basso,body.tastiera .b-indietro{display:none}
+body.tastiera{padding-bottom:calc(160px + var(--tastiera))}
+body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
+.sheet{bottom:var(--tastiera)}
+.sh-box{max-height:min(84vh,calc(100% - 16px))}
 </style>
 </head>
 <body>
@@ -1146,6 +1199,7 @@ header.top,.barra-p,.tab-basso,.sh-box,.tab-basso button.on .tab-ic,.tab-basso #
 <symbol id="ic-cerca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
 <symbol id="ic-doc" viewBox="0 0 24 24"><path d="M14.5 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2.5V7h5"/><path d="M8.5 12h7M8.5 16h4"/></symbol>
 <symbol id="ic-esterno" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+<symbol id="ic-indietro" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></symbol>
 </defs></svg>
 
 <header class="top">
@@ -1247,6 +1301,7 @@ header.top,.barra-p,.tab-basso,.sh-box,.tab-basso button.on .tab-ic,.tab-basso #
   <div class="sh-box" role="dialog" aria-modal="true" aria-label="Concludi la ricetta"><div class="sh-maniglia"></div><div id="fine-corpo"></div></div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<button class="b-indietro" id="b-indietro" hidden aria-label="Indietro" title="Indietro"><svg class="ic"><use href="#ic-indietro"/></svg></button>
 <nav class="tab-basso" id="tab-basso" aria-label="Navigazione principale">
   <button data-tab-vai="home"><span class="tab-ic"><svg class="ic"><use href="#ic-ricette"/></svg></span><span class="tab-t">Ricette</span></button>
   <button data-tab-vai="consultorio"><span class="tab-ic"><svg class="ic"><use href="#ic-consultorio"/></svg></span><span class="tab-t">Consultorio</span></button>
@@ -2276,7 +2331,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.1 — 03/12/2026";
+const VERSIONE_APP="v8.2 — 03/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -2358,7 +2413,7 @@ function COL_HOME(){return cfg().coltureHome;}
    ============================================================ */
 let DB={v:4,colture:[],avversita:[],voci:[],prodotti:[],aziende:[],noteSchede:{},cartelle:[]};
 /* filtri del quaderno: dentro la stessa voce vale «o l'uno o l'altro», tra voci diverse vale «tutti insieme» */
-let S={q:"",coltura:"ara",avversita:[],fasi:[],mesi:[],anni:[],az:[],tipi:[],rif:false};
+let S={q:"",coltura:"ara",avversita:[],fasi:[],mesi:[],anni:[],az:[],tipi:[],segni:[],rif:false};
 let SC={liv:"colture",coltura:"",cat:"",q:""};
 let sezione="home";
 /* quaderno di campagna: vista (aziende | crono), azienda aperta, tendina dei filtri */
@@ -2375,7 +2430,7 @@ function nuovoId(){return Date.now().toString(36)+Math.random().toString(36).sli
 const norm=t=>String(t||"").toLowerCase().replace(/[^a-z\u00e0-\u00f90-9]+/g," ").trim();
 
 let timerSalva=null;
-function salva(){clearTimeout(timerSalva);timerSalva=setTimeout(function(){Archivio.scrivi(DB);},250);}
+function salva(){clearTimeout(timerSalva);timerSalva=setTimeout(function(){aggiornaTitoliAuto();Archivio.scrivi(DB);},250);}
 function avviso(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(avviso._t);avviso._t=setTimeout(function(){t.hidden=true;},2800);}
 function coltura(id){return DB.colture.find(c=>c.id===id);}
 function nomeColtura(id){const c=coltura(id);return c?c.nome:"\u2014";}
@@ -2435,6 +2490,20 @@ function nomeAz(k){
 }
 const TINTE_C=["#8C1D2F","#B4571E","#A9761B","#4A5D3A","#2F6B54","#5B3A6E","#9C3A5B","#7A5A28","#3E6E8C"];
 function tintaAz(k){if(!k)return "#9AA096";let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return TINTE_C[h%TINTE_C.length];}
+/* v8.2 — colore della ricetta: un pallino per riconoscerla al volo («usa la ricetta rossa»).
+   Ogni colore può avere il suo significato, scritto da te: vale per tutte le ricette con quel colore. */
+const SEGNI=[
+  {id:"rosso",n:"Rosso",c:"#D0312D"},{id:"arancio",n:"Arancione",c:"#E8781A"},{id:"giallo",n:"Giallo",c:"#E9B312"},
+  {id:"verde",n:"Verde",c:"#2E8B3E"},{id:"azzurro",n:"Azzurro",c:"#1E9BD7"},{id:"blu",n:"Blu",c:"#2546A8"},
+  {id:"viola",n:"Viola",c:"#8340B5"},{id:"rosa",n:"Rosa",c:"#E0559A"}
+];
+function segno(id){return id?SEGNI.find(s=>s.id===id)||null:null;}
+function descSegno(id){return String(((DB.segni||{})[id])||"").trim();}
+function nomeSegno(id){const s=segno(id);if(!s)return "";const d=descSegno(id);return s.n+(d?" · "+d:"");}
+function pallinoHTML(id,cls){
+  const s=segno(id);
+  return '<span class="segno-p'+(s?"":" nessuno")+(cls?" "+cls:"")+'"'+(s?' style="--s:'+s.c+'"':"")+' aria-hidden="true"></span>';
+}
 function cronoDesc(a,b){return (b.data||"").localeCompare(a.data||"")||(b.creato||0)-(a.creato||0);}
 function annoValido(v){const y=annoDi(v);return (y&&!isNaN(y))?y:null;}
 /* una voce passa i filtri? \u00absalta\u00bb esclude una sezione: serve a contare le alternative della stessa sezione */
@@ -2447,6 +2516,7 @@ function passa(v,salta,parole,senzaAz){
   if(salta!=="tipi"&&S.tipi.length&&S.tipi.indexOf(tipoDi(v))<0)return false;
   if(!senzaAz&&salta!=="az"&&S.az.length&&!chiaviAz(v).some(k=>S.az.indexOf(k)>=0))return false;
   if(salta!=="rif"&&S.rif&&!v.rif)return false;
+  if(salta!=="segni"&&S.segni.length&&S.segni.indexOf(v.segno||"")<0)return false;
   if(parole&&parole.length){const t=testoIndicizzato(v);if(!parole.every(p=>t.indexOf(p)>=0))return false;}
   return true;
 }
@@ -2456,8 +2526,8 @@ function filtra(salta){
   const parole=paroleRicerca(),dentro=(QV.vista==="aziende"&&QV.az!==null)?QV.az:null;
   return DB.voci.filter(v=>(dentro===null||chiaviAz(v).indexOf(dentro)>=0)&&passa(v,salta,parole,dentro!==null)).sort(cronoDesc);
 }
-function nFiltri(){return S.avversita.length+S.fasi.length+S.mesi.length+S.anni.length+S.tipi.length+S.az.length+(S.rif?1:0);}
-function azzeraFiltri(){S.avversita=[];S.fasi=[];S.mesi=[];S.anni=[];S.tipi=[];S.az=[];S.rif=false;QV.qs={};}
+function nFiltri(){return S.avversita.length+S.fasi.length+S.mesi.length+S.anni.length+S.tipi.length+S.az.length+S.segni.length+(S.rif?1:0);}
+function azzeraFiltri(){S.avversita=[];S.fasi=[];S.mesi=[];S.anni=[];S.tipi=[];S.az=[];S.segni=[];S.rif=false;QV.qs={};}
 function evidenzia(t,q){
   const s=esc(t);
   if(!q.trim()) return s;
@@ -2487,7 +2557,8 @@ function schedaHTML(v){
     (v.fase?'<span class="tag fase">'+esc(v.fase)+'</span>':"")+
     avv.map(a=>'<span class="tag avv">'+esc(a)+'</span>').join("")+
   '</span></span></button>'+
-  '<button class="scheda-cart'+(ca.length?" on":"")+'" data-cart-voce="'+v.id+'" aria-label="Cartelle" title="Metti in cartella"><span class="ic-cart"></span></button></div>';
+  '<button class="scheda-cart'+(ca.length?" on":"")+'" data-cart-voce="'+v.id+'" aria-label="Cartelle" title="Metti in cartella"><span class="ic-cart"></span></button>'+
+  '<button class="scheda-segno" data-segno-voce="'+v.id+'" aria-label="'+esc(segno(v.segno)?"Colore: "+nomeSegno(v.segno):"Scegli il colore")+'" title="Colore">'+pallinoHTML(v.segno)+'</button></div>';
 }
 function disegnaColture(){
   const ord=COL_HOME().map(coltura).filter(Boolean).concat(DB.colture.filter(c=>COL_HOME().indexOf(c.id)<0));
@@ -2498,7 +2569,7 @@ function disegnaColture(){
   }).join("");
 }
 /* ---------- quaderno di campagna: filtri a tendina ---------- */
-const SEZ_F=[["avv","Avversità / argomento","tutte"],["fasi","Fase fenologica","tutte"],["mesi","Mese","tutti"],
+const SEZ_F=[["segni","Colore","tutti"],["avv","Avversità / argomento","tutte"],["fasi","Fase fenologica","tutte"],["mesi","Mese","tutti"],
   ["anni","Anno","tutti"],["tipi","Tipo","tutti"],["az","Azienda","tutte"],["rif","Riferimento","tutte le voci"]];
 function listaS(k){return k==="avv"?S.avversita:S[k];}
 function ordineFasi(){
@@ -2511,6 +2582,7 @@ function etichettaF(k,x){
   if(k==="tipi")return nomeTipo(x);
   if(k==="az")return nomeAz(x);
   if(k==="rif")return "Solo trattamenti di riferimento";
+  if(k==="segni")return nomeSegno(x)||String(x);
   return String(x);
 }
 /* alternative di una sezione, ciascuna con quante voci troverebbe insieme agli altri filtri */
@@ -2525,6 +2597,7 @@ function opzioniF(k){
     else if(k==="tipi")add(tipoDi(v));
     else if(k==="az")chiaviAz(v).forEach(add);
     else if(k==="rif"){if(v.rif)add("si");}
+    else if(k==="segni"){if(segno(v.segno))add(v.segno);}
   });
   // una scelta già fatta resta visibile (per poterla togliere) anche se ora non trova niente
   if(k==="rif"){if(S.rif&&cnt.si===undefined){cnt.si=0;ord.push("si");}}
@@ -2536,12 +2609,13 @@ function opzioniF(k){
   else if(k==="anni")l.sort((a,b)=>b.v-a.v);
   else if(k==="tipi"){const o=cfg().modi.map(m=>m.id).concat(["appunto"]);l.sort((a,b)=>o.indexOf(a.v)-o.indexOf(b.v));}
   else if(k==="az")l.sort((a,b)=>(a.v===""?1:0)-(b.v===""?1:0)||nomeAz(a.v).localeCompare(nomeAz(b.v),"it",{numeric:true}));
+  else if(k==="segni"){const o=SEGNI.map(x=>x.id);l.sort((a,b)=>o.indexOf(a.v)-o.indexOf(b.v));}
   return l;
 }
 function selF(k,x){return k==="rif"?S.rif:listaS(k).indexOf(x)>=0;}
 function opzioneHTML(k,o){
   return '<button class="opz'+(selF(k,o.v)?" on":"")+'" data-fk="'+k+'" data-fv="'+esc(String(o.v))+'"><span class="ck"></span>'+
-    (k==="az"?'<span class="pt" style="--c:'+tintaAz(o.v)+'"></span>':"")+
+    (k==="az"?'<span class="pt" style="--c:'+tintaAz(o.v)+'"></span>':"")+(k==="segni"?pallinoHTML(o.v,"mini"):"")+
     '<span class="ot">'+esc(etichettaF(k,o.v))+'</span><span class="onum">'+o.n+'</span></button>';
 }
 function righeSezF(k,l,q){
@@ -2599,7 +2673,7 @@ function disegnaAttivi(){
     const k=s[0];
     if(k==="rif"){if(S.rif)p.push('<span class="pf"><span>Solo riferimento</span><button data-pf-k="rif" data-pf-v="si" aria-label="Togli">×</button></span>');return;}
     listaS(k).forEach(function(x){
-      p.push('<span class="pf '+k+'"><span>'+esc(etichettaF(k,x))+'</span><button data-pf-k="'+k+'" data-pf-v="'+esc(String(x))+'" aria-label="Togli">×</button></span>');
+      p.push('<span class="pf '+k+'">'+(k==="segni"?pallinoHTML(x,"mini"):"")+'<span>'+esc(etichettaF(k,x))+'</span><button data-pf-k="'+k+'" data-pf-v="'+esc(String(x))+'" aria-label="Togli">×</button></span>');
     });
   });
   if(p.length>1)p.push('<button class="pf-azz" data-f-azzera>Azzera tutti</button>');
@@ -2819,9 +2893,40 @@ function aggiungiAvvSheet(){
   $("#sh-avv-lista").innerHTML=righeSheetAvv(v);
   avviso("Messa: «"+a.nome+"»");
 }
+/* v8.2 — foglio «Colore»: tocchi un pallino e la ricetta prende quel colore */
+function apriSheetSegno(id){
+  if(!DB.voci.some(v=>v.id===id))return;
+  SHEET={id:id,tipo:"segno",mod:false};disegnaSheet();$("#sheet-cart").hidden=false;
+}
+function disegnaSheetSegno(v){
+  $("#sheet-cart .sh-box").setAttribute("aria-label","Colore della ricetta");
+  const cur=segno(v.segno)?v.segno:"";
+  const righe=SHEET.mod?
+    '<p class="sh-sotto">Scrivi accanto a ogni colore che cosa significa per te. Vale per tutte le ricette con quel colore.</p>'+
+    SEGNI.map(s=>'<div class="seg-edit">'+pallinoHTML(s.id)+'<input type="text" data-seg-desc="'+s.id+'" value="'+esc(descSegno(s.id))+'" placeholder="'+esc(s.n)+': che cosa significa?" autocomplete="off" enterkeyhint="next"></div>').join("")
+   :SEGNI.map(function(s){
+      const d=descSegno(s.id);
+      return '<button class="opz opz-seg'+(cur===s.id?" on":"")+'" data-sh-segno="'+s.id+'">'+pallinoHTML(s.id)+
+        '<span class="ot"><b>'+esc(s.n)+'</b>'+(d?'<i>'+esc(d)+'</i>':"")+'</span><span class="ck"></span></button>';
+    }).join("")+
+    '<button class="opz opz-seg'+(cur?"":" on")+'" data-sh-segno="">'+pallinoHTML("")+'<span class="ot"><b>Nessun colore</b></span><span class="ck"></span></button>';
+  $("#sh-corpo").innerHTML='<div class="sh-tit">Colore della ricetta</div><p class="sh-sotto">'+esc(v.titolo||"(senza titolo)")+' · '+dataIt(v.data)+'</p>'+
+    '<div>'+righe+'</div>'+
+    (SHEET.mod?'<button class="b-avanti" data-seg-mod-fine style="margin-top:16px">Fatto</button>'
+      :'<button class="mini" data-seg-mod style="margin-top:14px">✎ Scrivi che cosa significa ogni colore</button>'+
+       '<button class="b-avanti" data-sh-chiudi style="margin-top:10px">Chiudi</button>');
+}
+function scegliSegnoSheet(id){
+  const v=voceSheet();if(!v)return;
+  if(segno(id))v.segno=id;else delete v.segno;
+  v.modificato=Date.now();salva();
+  chiudiSheet();
+  avviso(segno(id)?"Colore: "+nomeSegno(id):"Colore tolto");
+}
 function disegnaSheet(){
   const v=DB.voci.find(x=>x.id===SHEET.id);if(!v){chiudiSheet();return;}
   if(SHEET.tipo==="avv"){disegnaSheetAvv(v);return;}
+  if(SHEET.tipo==="segno"){disegnaSheetSegno(v);return;}
   $("#sheet-cart .sh-box").setAttribute("aria-label","Cartelle della ricetta");
   const l=cartelleOrdinate();
   $("#sh-corpo").innerHTML='<div class="sh-tit">Metti in cartella</div><p class="sh-sotto">'+esc(v.titolo||"(senza titolo)")+' · '+dataIt(v.data)+'</p>'+
@@ -3130,6 +3235,7 @@ function preparaRicetta(r){
   r.colture=w.colture;r.varieta=w.varieta.slice();r.varCol=w.varCol;r.coltura=r.colture[0]||"";
   r.avversita=r.avversita||[];r.fase=r.fase||"";r.testo=r.testo||"";r._pend={};
   r.cartelle=cartelleDi(r);
+  if(r.titoloAuto)r.titolo="";
   if(!r.modo)r.modo="fogliare";
   if(!r.base)r.base=(basiDi(r.modo)[0]||{}).v;
   codaProdotti(r);
@@ -3164,10 +3270,13 @@ function fissaRicetta(){
   if(usati.some(p=>p.dose&&!p.ok))return errore("Conferma prima le dosi in rosso",2);
   const v=JSON.parse(JSON.stringify(R));
   v.prodotti=v.prodotti.filter(p=>p.nome);
-  v.titolo=titoloRicetta();
   v.varieta=righeVarieta(v).filter(x=>x.v).map(x=>x.v);
   const vc={};v.varieta.forEach(function(x){vc[x]=v.varCol[x];});v.varCol=vc;
   v.coltura=v.colture[0];
+  // titolo: se non l'hai scritto tu, si compone da solo e resta aggiornato (prodotti_azienda_varietà)
+  v.titoloAuto=!(R.titolo&&R.titolo.trim());
+  v.titolo=v.titoloAuto?titoloAutoDi(v):R.titolo.trim();
+  if(!segno(v.segno))delete v.segno;
   delete v._pend;delete v.avvisoOrdine;delete v._facolt;
   // riscritta a mano: le dosi di adesso diventano quelle di partenza per le prossime conversioni
   delete v.orig;
@@ -3367,16 +3476,20 @@ function notaHTML(n,i){
 function passoTre(){
   const note=noteDi(R);note.push("");
   // resta aperto se l'hai aperto tu o se dentro c'è un elenco aperto (prima si richiudeva e nascondeva l'elenco)
-  const ap=R._facolt||R.fase||R.avversita.length||R.titolo||R.cartelle.length||["fase","avv","cart"].indexOf(PICK)>=0;
+  const ap=R._facolt||R.segno||R.fase||R.avversita.length||R.titolo||R.cartelle.length||["fase","avv","cart"].indexOf(PICK)>=0;
   return '<div id="r-note">'+note.map(notaHTML).join("")+'</div>'+
-  '<details class="f-facolt"'+(ap?" open":"")+'><summary>Facoltativi · fase, avversità, cartelle, titolo</summary>'+
+  '<details class="f-facolt"'+(ap?" open":"")+'><summary>Facoltativi · colore, fase, avversità, cartelle, titolo</summary>'+
+    '<span class="bl-t"><b>Colore</b>Un pallino per riconoscerla al volo e dire all’operatore «usa la ricetta rossa». Compare anche sul foglio che condividi.</span>'+
+    '<div class="f-segni">'+SEGNI.map(s=>'<button class="f-segno-b'+(R.segno===s.id?" on":"")+'" data-r-segno="'+s.id+'" aria-label="'+esc(s.n)+'" title="'+esc(nomeSegno(s.id))+'">'+pallinoHTML(s.id)+'</button>').join("")+
+      (segno(R.segno)?'<button class="f-link" data-r-segno="">togli</button>':"")+'</div>'+
+    (segno(R.segno)?'<p class="f-segno-desc">'+esc(nomeSegno(R.segno))+'</p>':"")+
     '<span class="bl-t"><b>Fase fenologica</b>Serve a ritrovare la ricetta nel momento giusto della stagione.</span>'+
     pilloleScelte("fase")+pickerHTML("fase",R.fase?"Cambia fase fenologica":"Scegli la fase fenologica")+
     '<span class="bl-t"><b>Avversità bersaglio</b>È il filtro che userai per ritrovare tutto quello che hai fatto contro quel problema. Se manca, scrivila e tocca «aggiungi».</span>'+
     pilloleScelte("avv")+pickerHTML("avv","Aggiungi avversità")+
     '<span class="bl-t"><b>Cartelle</b>Le raccolte della pagina Ricette in cui ritrovarla. Puoi scrivere il nome di una cartella nuova.</span>'+
     pilloleScelte("cart")+pickerHTML("cart","Metti in una cartella")+
-    '<span class="bl-t"><b>Titolo</b>Lascialo vuoto e viene composto dai primi prodotti. Serve solo nel diario, non compare sul foglio.</span>'+
+    '<span class="bl-t"><b>Titolo</b>Lascialo vuoto e si compone da solo: prodotti_azienda_varietà. Serve solo nel diario, non compare sul foglio.</span>'+
     '<input type="text" id="r-tit" class="f-in" value="'+esc(R.titolo||"")+'" placeholder="'+esc(titoloRicetta())+'">'+
   '</details>';
 }
@@ -3425,11 +3538,26 @@ function leggiRicetta(){
     if(q("unita"))p.unita=q("unita").value;
   });
 }
+/* titolo composto: prodotti (come prima) _ azienda _ varietà.
+   Es.: «2,4D Plus + Cupper 8_016 Passo Martino_Moro-Tarocco». Senza varietà vale la coltura. */
+function titoloProdotti(prod,data){
+  const n=(prod||[]).filter(p=>p&&p.nome).map(p=>String(p.nome).trim());
+  if(!n.length)return "Ricetta "+dataIt(data);
+  return n.slice(0,2).join(" + ")+(n.length>2?" +"+(n.length-2):"");
+}
+function titoloAutoDi(v){
+  const parti=[titoloProdotti(v.prodotti,v.data)];
+  const az=aziendeDi(v).map(x=>String(x).trim()).filter(Boolean);
+  if(az.length)parti.push(az.join("-"));
+  let va=varietaDi(v).map(x=>String(x).trim()).filter(Boolean);
+  if(!va.length)va=coltureDi(v).filter(c=>coltura(c)).map(nomeBreve);
+  if(va.length)parti.push(va.join("-"));
+  return parti.join("_");
+}
+function aggiornaTitoliAuto(){(DB.voci||[]).forEach(function(v){if(v.titoloAuto&&v.modo)v.titolo=titoloAutoDi(v);});}
 function titoloRicetta(){
   if(R.titolo&&R.titolo.trim())return R.titolo.trim();
-  const n=R.prodotti.filter(p=>p.nome).map(p=>p.nome);
-  if(!n.length)return "Ricetta "+dataIt(R.data);
-  return n.slice(0,2).join(" + ")+(n.length>2?" +"+(n.length-2):"");
+  return titoloAutoDi(R);
 }
 function infoMiscela(){
   $("#p-info").innerHTML=
@@ -3490,17 +3618,19 @@ function datiFoglio(v,prodotti,et){
     elenco:elencoFoglio(v),
     prodotti:(prodotti||[]).filter(p=>p.nome).map(p=>({nome:p.nome,
       dose:p.dose?String(p.dose).trim()+(p.unita?" "+p.unita:""):""})),
-    note:noteDi(v)
+    note:noteDi(v),
+    segno:segno(v.segno)
   };
 }
 function testoFoglio(d){
-  const r=[d.intest].concat(d.elenco.map(x=>"• "+x));
+  const r=(d.segno?["Colore: "+d.segno.n.toUpperCase()]:[]).concat([d.intest]).concat(d.elenco.map(x=>"• "+x));
   if(d.prodotti.length){r.push("");d.prodotti.forEach(function(p,i){r.push((i+1)+". "+p.nome+(p.dose?" "+p.dose:""));});}
   if(d.note.length){r.push("");d.note.forEach(function(n,i){r.push("Nota "+(i+1)+": "+n);});}
   return r.join("\n");
 }
 function foglioHTML(d){
-  return '<div class="foglio finale">'+
+  return '<div class="foglio finale'+(d.segno?" con-segno":"")+'">'+
+    (d.segno?'<span class="f-segno-fin">'+pallinoHTML(d.segno.id)+esc(d.segno.n)+'</span>':"")+
     '<p class="f-intest">'+d.parti.map((p,i)=>(i===0||i===d.parti.length-1)?'<span class="nw">'+esc(p)+'</span>':esc(p)).join("; ")+'</p>'+
     (d.elenco.length?'<ul class="f-elenco">'+d.elenco.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':"")+
     (d.prodotti.length?'<ol class="f-prodotti">'+d.prodotti.map(p=>'<li>'+esc(p.nome)+(p.dose?' <b>'+esc(p.dose)+'</b>':"")+'</li>').join("")+'</ol>':"")+
@@ -3550,8 +3680,8 @@ function creaImmagine(v){
   const F={intest:"600 44px "+SER,testo:"42px "+SER,forte:"700 42px "+SER,lab:"italic 600 40px "+SER,nota:"40px "+SER};
   const mis=document.createElement("canvas").getContext("2d");
   const bl=[];
-  bl.push({gap:0,size:44,ind:0,segs:[{t:d.parti.map((p,i)=>(i===0||i===d.parti.length-1)?p.replace(/ /g,"\u00a0"):p).join("; "),f:F.intest}]});
-  d.elenco.forEach(function(x,i){bl.push({gap:i?0:12,size:42,ind:46,pre:{t:"•",f:F.testo,dx:10},segs:[{t:x,f:F.testo}]});});
+  bl.push({gap:0,size:44,ind:0,rid:d.segno?96:0,segs:[{t:d.parti.map((p,i)=>(i===0||i===d.parti.length-1)?p.replace(/ /g,"\u00a0"):p).join("; "),f:F.intest}]});
+  d.elenco.forEach(function(x,i){bl.push({gap:i?0:12,size:42,ind:46,rid:d.segno&&i<2?96:0,pre:{t:"•",f:F.testo,dx:10},segs:[{t:x,f:F.testo}]});});
   d.prodotti.forEach(function(p,i){bl.push({gap:i?4:46,size:42,ind:60,pre:{t:(i+1)+".",f:F.testo,dx:0},
     segs:[{t:p.nome,f:F.testo}].concat(p.dose?[{t:" ",f:F.testo},{t:p.dose.replace(/ /g," "),f:F.forte}]:[])});});
   d.note.forEach(function(n,i){
@@ -3559,7 +3689,7 @@ function creaImmagine(v){
     bl.push({gap:i?8:46,size:40,ind:w,pre:{t:lab,f:F.lab,dx:0},segs:[{t:n,f:F.nota}]});
   });
   let y=P;
-  bl.forEach(function(b){y+=b.gap;b.y=y;b.righe=impagina(mis,b.segs,MAX-b.ind);y+=b.righe.length*b.size*LH;});
+  bl.forEach(function(b){y+=b.gap;b.y=y;b.righe=impagina(mis,b.segs,MAX-b.ind-(b.rid||0));y+=b.righe.length*b.size*LH;});
   const yPiede=y+70,H=Math.ceil(yPiede+P*0.7);
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;
   const c=cv.getContext("2d");
@@ -3576,6 +3706,14 @@ function creaImmagine(v){
       r.forEach(function(s){c.font=s.f;c.fillText(s.t,x,base);x+=s.w;});
     });
   });
+  if(d.segno){
+    // il colore della ricetta: pallino in alto a destra con il nome sotto
+    const cx=W-P+14-34,cy=P+30;
+    c.beginPath();c.arc(cx,cy,34,0,Math.PI*2);c.fillStyle=d.segno.c;c.fill();
+    c.beginPath();c.arc(cx,cy,34,0,Math.PI*2);c.lineWidth=2;c.strokeStyle="rgba(0,0,0,.12)";c.stroke();
+    c.font="600 22px -apple-system, Roboto, Arial, sans-serif";c.fillStyle="rgba(30,39,51,.62)";c.textAlign="center";
+    c.fillText(d.segno.n.toUpperCase(),cx,cy+66);c.textAlign="left";
+  }
   c.font="24px -apple-system, Roboto, Arial, sans-serif";c.fillStyle="rgba(30,39,51,.42)";
   c.fillText("Quaderno · verificare sempre l’etichetta e il disciplinare in vigore",P,yPiede);
   return cv;
@@ -3908,6 +4046,8 @@ function apriLettura(id){
       '<button class="link-cart" data-avv-voce="'+v.id+'">'+(avvObj.length?"cambia ›":"aggiungi ›")+'</button></dd>'+
     '<dt>Cartelle</dt><dd>'+(ca.length?ca.map(c=>esc(nomeCartella(c))).join(", ")+' ':'<span style="color:var(--inchiostro-2)">nessuna</span> ')+
       '<button class="link-cart" data-cart-voce="'+v.id+'">'+(ca.length?"cambia ›":"metti in cartella ›")+'</button></dd>'+
+    '<dt>Colore</dt><dd>'+(segno(v.segno)?'<span class="dd-segno">'+pallinoHTML(v.segno)+esc(nomeSegno(v.segno))+'</span>':'<span style="color:var(--inchiostro-2)">nessuno</span> ')+
+      '<button class="link-cart" data-segno-voce="'+v.id+'">'+(segno(v.segno)?"cambia ›":"scegli ›")+'</button></dd>'+
     '</dl></div>'+
   coltureDi(v).map(c=>bannerRestrizioni(c,v.prodotti)).join("")+
   ((v.prodotti||[]).filter(p=>p.nome).length?'<div class="sez"><h3>Miscela \u00b7 '+esc(baseTesto(v))+'</h3>'+
@@ -4434,13 +4574,24 @@ document.addEventListener("click",function(e){
   const b=e.target.closest("[data-avv-voce]");if(!b)return;
   e.preventDefault();apriSheetAvv(b.dataset.avvVoce);
 });
+document.addEventListener("click",function(e){
+  const b=e.target.closest("[data-segno-voce]");if(!b)return;
+  e.preventDefault();apriSheetSegno(b.dataset.segnoVoce);
+});
 $("#sheet-cart").addEventListener("input",function(e){
+  const sd=e.target.closest("[data-seg-desc]");
+  if(sd){DB.segni=DB.segni||{};const t=sd.value.replace(/\s+/g," ").trim();
+    if(t)DB.segni[sd.dataset.segDesc]=t;else delete DB.segni[sd.dataset.segDesc];salva();return;}
   if(e.target.id!=="sh-avv-q"||!SHEET)return;
   SHEET.q=e.target.value;const v=voceSheet();if(v)$("#sh-avv-lista").innerHTML=righeSheetAvv(v);
 });
 $("#sheet-cart").addEventListener("click",function(e){
   const t=e.target;
   if(t.closest("[data-sh-chiudi]")){chiudiSheet();return;}
+  const sg=t.closest("[data-sh-segno]");
+  if(sg){scegliSegnoSheet(sg.dataset.shSegno);return;}
+  if(t.closest("[data-seg-mod]")){SHEET.mod=true;disegnaSheet();setTimeout(function(){const i=$("#sh-corpo [data-seg-desc]");if(i)i.focus();},80);return;}
+  if(t.closest("[data-seg-mod-fine]")){SHEET.mod=false;disegnaSheet();return;}
   const av=t.closest("[data-sh-avv]");
   if(av){toggleAvvSheet(av.dataset.shAvv,av);return;}
   if(t.closest("[data-sh-avv-nuova]")){aggiungiAvvSheet();return;}
@@ -4455,6 +4606,9 @@ $("#sheet-cart").addEventListener("click",function(e){
 });
 $("#sheet-cart").addEventListener("keydown",function(e){
   if(e.key!=="Enter")return;
+  const sd=e.target.closest("[data-seg-desc]");
+  if(sd){e.preventDefault();const l=$$("#sh-corpo [data-seg-desc]"),i=l.indexOf(sd);
+    if(i>=0&&i<l.length-1)l[i+1].focus();else sd.blur();return;}
   if(e.target.id==="sh-nuova"){e.preventDefault();creaDaSheet();}
   else if(e.target.id==="sh-avv-q"){e.preventDefault();SHEET.q=e.target.value;aggiungiAvvSheet();}
 });
@@ -4604,6 +4758,10 @@ $("#p-ricetta").addEventListener("click",function(e){
     registraRicetta(v);chiudiPannelli();vaiA("home");avviso("Ricetta salvata");
     return;
   }
+  const rs=t.closest("[data-r-segno]");
+  if(rs){leggiRicetta();const id=rs.dataset.rSegno;
+    if(segno(id)&&R.segno!==id)R.segno=id;else delete R.segno;
+    R._facolt=true;disegnaRicetta();return;}
   const md=t.closest("[data-modo]");
   if(md){leggiRicetta();R.modo=md.dataset.modo;R.base=(basiDi(R.modo)[0]||{}).v;disegnaRicetta();return;}
   if(t.closest("[data-agg-col]")){leggiRicetta();AGGCOL=true;disegnaRicetta();return;}
@@ -5180,6 +5338,8 @@ function migra(){
     if(!Array.isArray(v.varieta))v.varieta=varietaDi(v);
     (v.prodotti||[]).forEach(function(p){if(p.ok===undefined)p.ok=true;});
     if(!v.modo&&(v.prodotti||[]).filter(p=>p.nome).length){v.modo="fogliare";v.base="1000";}
+    // v8.2: le ricette con il titolo composto in automatico passano al nuovo titolo (prodotti_azienda_varietà)
+    if(v.modo&&v.titoloAuto===undefined&&(!v.titolo||v.titolo===titoloProdotti(v.prodotti,v.data)))v.titoloAuto=true;
     if(!v.titolo)v.titolo="Voce del "+dataIt(v.data);
   });
   caricaRicetteBase();
@@ -5189,6 +5349,8 @@ function migra(){
   DB.cartelle.forEach(function(c,i){if(!c.colore)c.colore=TINTE_C[i%TINTE_C.length];});
   DB.voci.forEach(function(v){if(v.cartelle!==undefined)v.cartelle=Array.isArray(v.cartelle)?v.cartelle.filter(id=>cartella(id)):[];});
   if(!DB.colture.some(c=>c.id===S.coltura))S.coltura=(DB.colture[0]||{}).id||"ara";
+  DB.segni=(DB.segni&&typeof DB.segni==="object")?DB.segni:{};
+  aggiornaTitoliAuto();
   if(!DB.menuApertoTuttiModi){
     const cm=cfg().menu;
     DEF_MENU.forEach(function(d){ if(!cm.some(x=>x.k===d.k)) cm.splice(DEF_MENU.indexOf(d),0,Object.assign({vis:true},d)); });
@@ -5259,6 +5421,170 @@ $("#btn-blocchi").addEventListener("click",function(){
   }
 });
 OSS_BLOCCHI=new MutationObserver(function(){clearTimeout(window.__bT);window.__bT=setTimeout(rinumeraBlocchi,80);});
+
+/* ============================================================
+   17. v8.2 — DOSI: TOCCO = SELEZIONE
+   Toccando una dose (o un altro campo numerico) il valore si seleziona tutto.
+   Se non scrivi niente resta com'è: è una conferma. Al primo numero il vecchio
+   valore sparisce e resta solo quello nuovo. Toccando di nuovo il campo già
+   aperto puoi invece mettere il cursore dove vuoi e correggere una cifra.
+   ============================================================ */
+let SOST=null,SEL_CLIC=null;
+function campoNumero(el){return !!(el&&el.matches&&el.matches('input[inputmode="decimal"],input[type="number"]'));}
+function selTutto(el){try{el.select();}catch(e){}}
+function tuttoSelezionato(el){
+  try{const a=el.selectionStart,b=el.selectionEnd;if(a===null||b===null)return true;return a===0&&b===el.value.length;}
+  catch(e){return true;}   // i campi type=number non dicono dov'è la selezione: decide il telefono
+}
+document.addEventListener("focusin",function(e){
+  const el=e.target;
+  if(!campoNumero(el)||!String(el.value||"").length){SOST=null;SEL_CLIC=null;return;}
+  SOST=el;SEL_CLIC=el;selTutto(el);
+  setTimeout(function(){if(SOST===el&&document.activeElement===el)selTutto(el);},0);
+});
+// il tocco che apre il campo metterebbe il cursore dove hai toccato: riseleziono tutto
+document.addEventListener("mouseup",function(e){if(SEL_CLIC&&e.target===SEL_CLIC)e.preventDefault();},true);
+document.addEventListener("click",function(e){
+  if(SEL_CLIC&&e.target===SEL_CLIC){selTutto(SEL_CLIC);SEL_CLIC=null;return;}
+  if(SOST&&e.target===SOST)SOST=null;   // secondo tocco: vuoi correggere, non sostituire
+},true);
+document.addEventListener("beforeinput",function(e){
+  const el=e.target;if(!SOST||el!==SOST)return;
+  SOST=null;SEL_CLIC=null;
+  if(tuttoSelezionato(el)||!e.cancelable)return;   // la selezione c'è: ci pensa il telefono
+  const t=e.inputType||"";
+  if(t.indexOf("insert")===0&&e.data!=null){e.preventDefault();el.value=e.data;}
+  else if(t.indexOf("delete")===0){e.preventDefault();el.value="";}
+  else return;
+  try{el.setSelectionRange(el.value.length,el.value.length);}catch(x){}
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+},true);
+document.addEventListener("focusout",function(e){if(e.target===SOST)SOST=null;if(e.target===SEL_CLIC)SEL_CLIC=null;});
+
+/* ============================================================
+   18. v8.2 — INDIETRO
+   Freccia in basso a sinistra (a portata di pollice) e tasto «indietro»
+   di Android: chiudono il foglio aperto, poi la pagina, poi il livello
+   (cartella, azienda, categoria) e infine riportano alla pagina Ricette.
+   ============================================================ */
+function indietro(){
+  if(!$("#sheet-fine").hidden){chiudiFine();return true;}
+  if(!$("#sheet-cart").hidden){chiudiSheet();return true;}
+  const sb=$$(".sugg-box").filter(b=>!b.hidden);
+  if(sb.length){sb.forEach(function(b){b.hidden=true;});return true;}
+  const p=$$(".pannello").find(x=>!x.hidden);
+  if(p){
+    if(p.id==="p-ricetta"&&R){
+      if(PICK){leggiRicetta();PICK=null;disegnaRicetta();return true;}
+      if(PASSO>1){vaiPasso(PASSO-1);return true;}
+    }
+    const b=p.querySelector(".barra-p .indietro");
+    if(b){b.click();return true;}
+    chiudiPannelli();aggiornaDopoModifica();return true;
+  }
+  if(sezione==="home"){
+    if(HOME.nuova||HOME.rin){HOME.nuova=false;HOME.rin=false;disegnaHome();return true;}
+    if(HOME.cart){HOME.cart=null;disegnaHome();window.scrollTo(0,0);return true;}
+    return false;
+  }
+  if(sezione==="storico"){
+    if(QV.aperta){QV.aperta=false;QV.sez=null;aggiornaQuaderno();return true;}
+    if(QV.vista==="aziende"&&QV.az!==null){QV.az=null;aggiornaQuaderno();window.scrollTo(0,0);return true;}
+  }
+  if(sezione==="consultorio"){
+    if(SC.q.trim()){SC.q="";$("#cerca-c").value="";$("#cerca-c-x").hidden=true;disegnaConsultorio();return true;}
+    if(SC.liv==="lista"){SC.liv="cat";disegnaConsultorio();window.scrollTo(0,0);return true;}
+    if(SC.liv==="cat"){SC.liv="colture";disegnaConsultorio();window.scrollTo(0,0);return true;}
+  }
+  if(sezione==="appunti"&&AORD){AORD=false;disegnaAppunti();return true;}
+  vaiA("home");return true;
+}
+function puoIndietro(){
+  if(!$("#sheet-fine").hidden||!$("#sheet-cart").hidden)return false;
+  if($$(".pannello").some(x=>!x.hidden))return true;
+  if(sezione==="home")return !!(HOME.cart||HOME.rin||HOME.nuova);
+  return true;
+}
+function aggiornaIndietro(){const b=$("#b-indietro");if(b)b.hidden=!puoIndietro();}
+$("#b-indietro").addEventListener("click",function(){indietro();aggiornaIndietro();});
+// dopo ogni tocco, e quando si apre o si chiude una pagina o un foglio, la freccia compare solo se serve
+document.addEventListener("click",function(){setTimeout(aggiornaIndietro,0);});
+(function(){
+  const o=new MutationObserver(function(){aggiornaIndietro();});
+  $$(".pannello,.sheet").forEach(function(el){o.observe(el,{attributes:true,attributeFilter:["hidden"]});});
+})();
+/* tasto indietro del telefono: una pagina «di guardia» nella cronologia intercetta il tocco */
+let GUARDIA=!!(history.state&&history.state.quaderno);
+function armaGuardia(){if(GUARDIA)return;try{history.pushState({quaderno:1},"");GUARDIA=true;}catch(e){}}
+window.addEventListener("popstate",function(){
+  GUARDIA=false;
+  if(indietro()){armaGuardia();aggiornaIndietro();return;}
+  // sei già sulla pagina Ricette: un altro «indietro» chiude l'app
+  avviso("Tocca ancora «indietro» per uscire");
+});
+document.addEventListener("pointerdown",armaGuardia,true);
+document.addEventListener("keydown",armaGuardia,true);
+
+/* ============================================================
+   19. v8.2 — TASTIERA
+   Il campo in cui scrivi resta sempre sopra la tastiera: quando la tastiera
+   si apre la pagina scorre da sola, e la barra in basso si nasconde per
+   lasciare spazio. (Il grosso lo fa il browser con interactive-widget;
+   questo è il rinforzo per i telefoni che non lo fanno.)
+   ============================================================ */
+const VV=window.visualViewport||null;
+let H_LIBERA=Math.max(window.innerHeight,VV?VV.height:0);
+function scrivibile(el){
+  if(!el||!el.tagName||el.disabled||el.readOnly)return false;
+  if(el.tagName==="TEXTAREA")return true;
+  if(el.tagName!=="INPUT")return false;
+  return ["","text","search","number","email","tel","url","password"].indexOf(String(el.getAttribute("type")||"").toLowerCase())>=0;
+}
+function aggiornaTastiera(){
+  const a=document.activeElement,su=scrivibile(a),hv=VV?VV.height:window.innerHeight;
+  if(!su)H_LIBERA=Math.max(window.innerHeight,hv);   // senza tastiera: è l'altezza piena dello schermo
+  const aperta=su&&hv<H_LIBERA-120;
+  document.body.classList.toggle("tastiera",aperta);
+  // parte della pagina coperta dalla tastiera (0 quando il browser rimpicciolisce già la pagina)
+  const coperta=aperta&&VV?Math.max(0,Math.round(window.innerHeight-VV.height-VV.offsetTop)):0;
+  document.documentElement.style.setProperty("--tastiera",coperta+"px");
+  return aperta;
+}
+function mostraCampo(el){
+  if(!el||!el.isConnected||document.activeElement!==el)return;
+  const top0=VV?VV.offsetTop:0,h=VV?VV.height:window.innerHeight;
+  const sc=el.closest(".pannello,.sh-box");
+  let alto=top0+8;
+  // la barra in alto (Indietro / Salva) resta ferma e coprirebbe il campo
+  const barra=sc?sc.querySelector(".barra-p"):$("header.top");
+  if(barra){const rb=barra.getBoundingClientRect();if(rb.height&&rb.top<=top0+80&&rb.bottom>alto)alto=rb.bottom+8;}
+  const basso=top0+h-24;
+  if(basso-alto<50)return;
+  const r=el.getBoundingClientRect();
+  let voglio=r.bottom;
+  // se sotto il campo si apre l'elenco dei suggerimenti, lascio un po' di spazio per vederlo
+  const rel=el.closest(".rel");
+  if(rel&&rel.querySelector(".sugg-box"))voglio=r.bottom+Math.max(0,Math.min(170,(basso-alto)-r.height-10));
+  let d=voglio>basso?voglio-basso:0;
+  if(r.top-d<alto)d=r.top-alto;   // l'inizio del campo deve restare visibile
+  if(Math.abs(d)<4)return;
+  if(sc)sc.scrollTop+=d;else window.scrollBy(0,d);
+}
+let T_TAST=null;
+function controllaCampo(ritardo){
+  clearTimeout(T_TAST);
+  T_TAST=setTimeout(function(){const a=aggiornaTastiera(),el=document.activeElement;if(a&&scrivibile(el))mostraCampo(el);},ritardo);
+}
+document.addEventListener("focusin",function(e){if(scrivibile(e.target)){controllaCampo(60);setTimeout(function(){controllaCampo(0);},420);}});
+document.addEventListener("focusout",function(){setTimeout(aggiornaTastiera,150);});
+// lo schermo utile si accorcia: è la tastiera che sale → riporto su il campo. Se si allunga aggiorno soltanto.
+let HV_PREC=VV?VV.height:window.innerHeight;
+function suRidimensiona(){
+  const hv=VV?VV.height:window.innerHeight,cala=hv<HV_PREC-40;HV_PREC=hv;
+  if(cala)controllaCampo(90);else aggiornaTastiera();
+}
+if(VV)VV.addEventListener("resize",suRidimensiona);else window.addEventListener("resize",suRidimensiona);
+window.addEventListener("orientationchange",function(){setTimeout(function(){if(!scrivibile(document.activeElement))H_LIBERA=Math.max(window.innerHeight,VV?VV.height:0);aggiornaTastiera();},450);});
 
 (function(){
   Archivio.leggi().then(function(s){
