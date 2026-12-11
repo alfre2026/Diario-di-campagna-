@@ -1199,6 +1199,51 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
   font-size:13.5px;line-height:1.4;margin:-4px 0 14px}
 .np-dup button{display:block;margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
   color:var(--sanguigna);text-decoration:underline}
+/* ============ v8.4 — ETICHETTA IN CIMA ALLA SCHEDA, DOSI ABITUALI ============ */
+.et-sez{margin-top:18px}
+.et-stato{border:1px dashed var(--riga-forte);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;color:var(--inchiostro-2);margin-bottom:10px}
+.et-stato.ok{border-style:solid;border-color:rgba(74,93,58,.45);background:rgba(74,93,58,.07);color:var(--inchiostro)}
+.et-stato b{display:block;font-size:14.5px}
+.et-stato span{display:block;font-size:12.5px;color:var(--inchiostro-2);margin-top:2px}
+.et-cambi{border:1px solid rgba(169,118,27,.5);background:rgba(169,118,27,.08);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:10px}
+.et-cambi ul{margin:6px 0 0;padding-left:18px}
+.et-cambi li{margin:2px 0}
+.et-azioni{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.et-azioni .b-etichetta{margin:0}
+.b-et{font-family:var(--sans);font-size:13.5px;font-weight:600;color:#fff;background:var(--sanguigna);border:1px solid var(--sanguigna);border-radius:12px;padding:9px 13px}
+.b-et.chiaro{color:var(--inchiostro);background:var(--carta-2);border-color:var(--riga-forte)}
+.b-et:active{transform:scale(.97)}
+.dose-sc{display:flex;align-items:baseline;gap:9px;width:100%;text-align:left;padding:10px 4px;border-bottom:1px solid var(--riga);font-size:14px}
+.dose-sc b{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dose-sc .ds-rif{flex:1;min-width:0;color:var(--inchiostro-2)}
+.dose-sc small{font-family:var(--mono);font-size:10.5px;color:var(--inchiostro-2);white-space:nowrap}
+.ds-radio{flex:0 0 18px;width:18px;height:18px;border-radius:50%;border:2px solid var(--riga-forte);align-self:center;position:relative}
+.dose-sc.on .ds-radio{border-color:var(--sanguigna)}
+.dose-sc.on .ds-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--sanguigna)}
+.dose-sc.on{background:rgba(140,29,47,.06)}
+.dose-sc.on b{color:var(--sanguigna)}
+.ds-stato{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--inchiostro-2);margin:9px 0 12px;line-height:1.35}
+.ds-stato span{flex:1;min-width:180px}
+.ds-stato .mini{width:auto}
+.ds-man{margin-top:6px}
+.ds-man.on input{border-color:var(--sanguigna)}
+.cc-pred{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--sanguigna)}
+.imp-et{font-style:normal;color:var(--oliva)}
+.imp-et.mano{color:var(--ocra)}
+.imp-blocco.da-et{border-left-color:var(--oliva)}
+.imp-rif{margin:-2px 0 10px;font-size:12.5px;color:var(--inchiostro-2)}
+.imp-rif summary{cursor:pointer;font-weight:600;color:var(--oliva)}
+.imp-rif p{margin:6px 0 0;line-height:1.4;white-space:pre-wrap}
+.etv-modo{font-family:var(--sans);font-size:14px;font-weight:650;color:var(--sanguigna);padding:6px 4px}
+.etv-info{padding:14px 0 10px;font-size:14px;line-height:1.4}
+.etv-info small{display:block;color:var(--inchiostro-2);font-size:12px;word-break:break-all}
+.etv-pagine{display:flex;flex-direction:column;gap:10px}
+.etv-pag{display:block;background:#fff;box-shadow:var(--ombra);border-radius:4px;max-width:100%}
+.etv-cerca{position:sticky;top:57px;z-index:5;background:var(--carta);padding:6px 0;margin:0}
+.etv-n{font-family:var(--mono);font-size:11px;color:var(--inchiostro-2);margin:4px 0 8px}
+.etv-testo p{margin:0;padding:3px 0;font-size:14px;line-height:1.45;border-bottom:1px dotted rgba(0,0,0,.06)}
+.etv-testo p.si{background:rgba(169,118,27,.07)}
+.etv-testo mark{background:rgba(169,118,27,.35);color:inherit;border-radius:3px;padding:0 1px}
 </style>
 </head>
 <body>
@@ -1308,6 +1353,8 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 <section class="pannello" id="p-prodotto" hidden></section>
 <section class="pannello" id="p-nuovo-prod" hidden></section>
 <section class="pannello" id="p-scegli" hidden></section>
+<section class="pannello" id="p-etichetta" hidden></section>
+<input type="file" id="et-file" accept="application/pdf,.pdf" hidden>
 <div class="sheet" id="sheet-cart" hidden>
   <div class="sh-velo" data-sh-chiudi></div>
   <div class="sh-box" role="dialog" aria-modal="true" aria-label="Cartelle della ricetta"><div class="sh-maniglia"></div><div id="sh-corpo"></div></div>
@@ -2347,7 +2394,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.3 — 11/12/2026";
+const VERSIONE_APP="v8.4 — 11/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3801,7 +3848,8 @@ function noteDelProdotto(p){
 function cardProdotto(p,u){
   const cats=catDi(p),tinta=tintaProd(p),note=noteDelProdotto(p);
   let dose;
-  if(u&&u.ult)dose='<span class="cc-dose"><b>'+esc((u.ult.dose+" "+u.ult.unita).trim())+'</b> '+esc(riferimentoDose(u.ult.v))+'</span>';
+  if(p.doseFissa&&p.dose)dose='<span class="cc-dose"><b>'+esc((p.dose+" "+(p.unita||"")).trim())+'</b> '+esc(p.doseRif||"")+' <i class="cc-pred">predefinita</i></span>';
+  else if(u&&u.ult)dose='<span class="cc-dose"><b>'+esc((u.ult.dose+" "+u.ult.unita).trim())+'</b> '+esc(riferimentoDose(u.ult.v))+'</span>';
   else if(p.dose)dose='<span class="cc-dose"><b>'+esc(p.dose+" "+(p.unita||""))+'</b></span>';
   else dose='<span class="cc-dose nd">dose non registrata</span>';
   // in alto: categorie e formulato; senza categoria basta il formulato
@@ -3858,8 +3906,8 @@ function disegnaProdotti(){
     '<a class="b-etichetta" style="display:block;text-align:center;margin-top:14px" href="'+BANCA_FITO+'" target="_blank" rel="noopener">Banca dati ufficiale dei prodotti fitosanitari — Ministero della Salute</a>'+
     '<div class="nota-p">Tocca un prodotto per aprirne la scheda: sostanza attiva, registrazione, impieghi in etichetta, categorie, note e tutte le ricette in cui l’hai usato. '+
     'Con «Nuova scheda prodotto» la crei a mano, anche per un prodotto che non hai ancora usato in ricetta.\n'+
-    'La dose sulla scheda è quella dell’ultima ricetta, con il suo riferimento (1000 litri, ettaro…). Quando scrivi il prodotto in una nuova ricetta la dose viene proposta in rosso e va confermata a mano.\n'+
-    '«Etichetta ministeriale» apre una ricerca mirata: il primo risultato è di norma il PDF dell’etichetta autorizzata. Verifica sempre che nome e numero di registrazione corrispondano al prodotto che hai in magazzino.</div><div style="height:20px"></div>';
+    'La dose sulla scheda è la predefinita: quella dell’ultima ricetta, oppure quella che hai scelto tu fra le dosi abituali in cima alla scheda. Quando scrivi il prodotto in una nuova ricetta la dose viene proposta in rosso e va confermata a mano.\n'+
+    '«Etichetta ministeriale» apre una ricerca mirata: il primo risultato è di norma il PDF dell’etichetta autorizzata. Scaricato il PDF, «Leggi l’etichetta scaricata» compila la scheda da sola. Verifica sempre che nome e numero di registrazione corrispondano al prodotto che hai in magazzino.</div><div style="height:20px"></div>';
 }
 /* scheda del prodotto: si modifica direttamente, ogni campo si salva da solo */
 function apriProdotto(nome){
@@ -3867,8 +3915,6 @@ function apriProdotto(nome){
   PD=p.nome;p.note=p.note||[];p.categorie=p.categorie||[];p.impieghi=p.impieghi||[];
   const u=usiProdotti()[norm(p.nome)]||{n:0,voci:[],dosi:{},ult:null};
   const cats=catDi(p),tinta=tintaProd(p)||"var(--inchiostro)",ne=notaProdottoEntry(p.nome);
-  const unita=UNITA().slice();if(p.unita&&unita.indexOf(p.unita)<0)unita.push(p.unita);
-  const dosi=Object.keys(u.dosi).map(k=>u.dosi[k]).sort((a,b)=>b.t.localeCompare(a.t));
   const voci=u.voci.slice().sort(cronoDesc);
   $("#p-prodotto").innerHTML=
   '<div class="barra-p"><button class="indietro" data-pd-chiudi>‹ Catalogo</button><span class="titolo-p">Scheda prodotto</span><span style="width:60px"></span></div>'+
@@ -3880,14 +3926,13 @@ function apriProdotto(nome){
     (p.scadenza?'<dt>Valido fino al</dt><dd>'+dataIt(p.scadenza)+'</dd>':"")+
     '<dt>Usato in</dt><dd>'+(u.n?u.n+(u.n===1?" ricetta":" ricette"):"nessuna ricetta")+'</dd>'+
     (u.ult?'<dt>Ultima dose</dt><dd><b>'+esc((u.ult.dose+" "+u.ult.unita).trim())+'</b> '+esc(riferimentoDose(u.ult.v))+' · '+dataIt(u.ult.v.data)+'</dd>':"")+
-    '</dl>'+(scadutoProd(p)?'<div class="pd-scad">Data di validit\u00e0 superata: verifica lo stato del prodotto nella banca dati del Ministero prima di usarlo.</div>':"")+'</div>'+
+    '</dl>'+(scadutoProd(p)?'<div class="pd-scad">Data di validità superata: verifica lo stato del prodotto nella banca dati del Ministero prima di usarlo.</div>':"")+'</div>'+
+  doseAbitualiHTML(p,u)+
+  etichettaHTML(p,"pd")+
   '<div class="sez"><h3>Scheda</h3>'+
     '<div class="campo"><label for="pd-sa">Sostanza attiva / composizione</label><input type="text" id="pd-sa" data-pd="sa" value="'+esc(p.sa||"")+'" placeholder="dall’etichetta"></div>'+
-    '<div class="due"><div class="campo"><label for="pd-form">Formulato</label><input type="text" id="pd-form" data-pd="formulato" list="l-form-pd" value="'+esc(p.formulato||"")+'" placeholder="WG, SL…"></div>'+
-    '<div class="campo"><label for="pd-dose">Dose proposta</label><div style="display:flex;gap:6px"><input type="text" id="pd-dose" inputmode="decimal" data-pd="dose" value="'+esc(p.dose||"")+'" style="flex:1;min-width:0">'+
-    '<select data-pd="unita" aria-label="Unità" style="flex:0 0 74px"><option value=""></option>'+unita.map(x=>'<option value="'+esc(x)+'"'+(p.unita===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div></div></div>'+
-    '<datalist id="l-form-pd">'+FORMULATI().map(f=>'<option value="'+esc(f)+'">').join("")+'</datalist>'+
-    '<p class="suggerimento" style="margin-top:-6px">La dose proposta compare in rosso, da confermare, quando scrivi il prodotto in una nuova ricetta; si aggiorna da sola con la ricetta più recente.</p></div>'+
+    '<div class="campo"><label for="pd-form">Formulato</label><input type="text" id="pd-form" data-pd="formulato" list="l-form-pd" value="'+esc(p.formulato||"")+'" placeholder="WG, SL…"></div>'+
+    '<datalist id="l-form-pd">'+FORMULATI().map(f=>'<option value="'+esc(f)+'">').join("")+'</datalist></div>'+
   campiFito(p,"pd")+
   '<div class="sez"><h3>Categorie</h3><div class="pd-cats">'+CATEGORIE_PRODOTTO.map(c=>'<button class="chip'+(p.categorie.indexOf(c)>=0?" on":"")+'" data-pd-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
     (p.categorie.indexOf("Altro")>=0?'<div class="campo" style="margin-top:10px"><label for="pd-altro">Specifica categoria</label><input type="text" id="pd-altro" data-pd="categoriaAltro" value="'+esc(p.categoriaAltro||"")+'" placeholder="Scrivi la categoria"></div>':"")+'</div>'+
@@ -3896,14 +3941,36 @@ function apriProdotto(nome){
     (p.note.length?p.note.map((t,i)=>'<div class="pd-nota"><textarea data-pd-nota="'+i+'" aria-label="Nota '+(i+1)+'">'+esc(t)+'</textarea><button class="ri-x" data-pd-nota-x="'+i+'" aria-label="Togli la nota">×</button></div>').join("")
       :'<p class="suggerimento" style="margin:0 0 8px">Ancora nessuna nota.</p>')+
     '<button class="mini" data-pd-nota-agg>+ Aggiungi una nota</button></div>'+
-  (dosi.length?'<div class="sez"><h3>Dosi nelle tue ricette</h3>'+dosi.map(d=>'<div class="dosi-r"><b>'+esc(d.dose+" "+d.unita)+'</b><span>'+esc(riferimentoDose(d.v))+'</span>'+
-    '<small>'+d.n+(d.n===1?" volta":" volte")+' · '+dataIt(d.v.data)+'</small></div>').join("")+'</div>':"")+
   (voci.length?'<div class="sez"><h3>Ricette con questo prodotto · '+voci.length+'</h3>'+voci.slice(0,40).map(schedaHTML).join("")+
     (voci.length>40?'<p class="suggerimento">Mostrate le 40 più recenti.</p>':"")+'</div>':"")+
-  '<div class="azioni-d"><a class="b-etichetta" href="'+esc(linkEtichettaP(p))+'" target="_blank" rel="noopener"><svg class="ic" style="width:16px;height:16px"><use href="#ic-doc"/></svg>'+(urlSicuro(p.urlEtichetta)?"Etichetta (PDF)":"Etichetta ministeriale")+'</a>'+
-    '<button data-pd-rinomina>Rinomina…</button><button class="pericolo" data-pd-elimina>Elimina</button></div>'+
+  '<div class="azioni-d"><button data-pd-rinomina>Rinomina…</button><button class="pericolo" data-pd-elimina>Elimina</button></div>'+
   '<div style="height:30px"></div></div>';
   mostraPannello($("#p-prodotto"));
+}
+/* v8.4 — DOSI ABITUALI: in cima alla scheda, la più usata per prima; quella toccata diventa la predefinita */
+function dosiAbituali(u){
+  return Object.keys(u.dosi||{}).map(k=>Object.assign({k:k},u.dosi[k])).sort((a,b)=>b.n-a.n||b.t.localeCompare(a.t));
+}
+function doseAbitualiHTML(p,u){
+  const dosi=dosiAbituali(u),fissa=!!(p.doseFissa&&String(p.dose||"").trim());
+  const ultK=u.ult?[u.ult.dose,u.ult.unita||"",u.ult.v.modo||"",u.ult.v.base||""].join("|"):"";
+  const uguale=d=>String(d.dose)===String(p.dose||"")&&(d.unita||"")===(p.unita||"")&&(!p.doseRif||riferimentoDose(d.v)===p.doseRif);
+  const sel=d=>fissa?uguale(d):d.k===ultK;
+  const nSel=dosi.filter(sel).length;
+  let stato;
+  if(fissa)stato='<div class="ds-stato"><span><b>Predefinita: '+esc((p.dose+" "+(p.unita||"")).trim())+'</b>'+(p.doseRif?" "+esc(p.doseRif):"")+' · scelta da te, non cambia con le ricette nuove.</span>'+
+    (u.ult?'<button class="mini" data-pd-dose-segui>Segui l’ultima ricetta</button>':"")+'</div>';
+  else if(u.ult)stato='<div class="ds-stato"><span>Predefinita: quella dell’ultima ricetta. Tocca una dose per tenerla fissa.</span></div>';
+  else stato="";
+  return '<div class="sez ds-sez"><h3>Dosi abituali'+(dosi.length?' · '+dosi.length:"")+'</h3>'+
+    (dosi.length?dosi.map(d=>'<button class="dose-sc'+(sel(d)?" on":"")+'" data-pd-dose="'+esc(d.k)+'" aria-pressed="'+(sel(d)?"true":"false")+'">'+
+      '<span class="ds-radio" aria-hidden="true"></span><b>'+esc((d.dose+" "+d.unita).trim())+'</b><span class="ds-rif">'+esc(riferimentoDose(d.v))+'</span>'+
+      '<small>'+d.n+(d.n===1?" volta":" volte")+' · '+dataIt(d.v.data)+'</small></button>').join("")
+      :'<p class="suggerimento" style="margin:0 0 8px">Ancora nessuna dose nelle tue ricette.</p>')+
+    stato+
+    '<div class="campo ds-man'+(fissa&&!nSel?" on":"")+'"><label for="pd-dose">'+(dosi.length?"Oppure scrivi tu la dose predefinita":"Dose predefinita")+'</label>'+
+      '<div style="display:flex;gap:6px"><input type="text" id="pd-dose" inputmode="decimal" data-pd="dose" value="'+esc(p.dose||"")+'" style="flex:1;min-width:0">'+selUnita('data-pd="unita"',p.unita||"")+'</div></div>'+
+    '<p class="suggerimento" style="margin-top:-6px">La predefinita compare in rosso, da confermare, quando scrivi il prodotto in una nuova ricetta.</p></div>';
 }
 /* salva i campi della scheda prodotto (anche quelli ancora a fuoco) */
 function leggiProdotto(){
@@ -3924,7 +3991,7 @@ function leggiProdotto(){
 const CAMPI_FITO=["sa","formulato","dose","unita","categoriaAltro","reg","titolare","scadenza","urlEtichetta","moa","rientro","pericolo"];
 function scadutoProd(p){return !!(p&&p.scadenza&&p.scadenza<oggiISO());}
 function urlSicuro(u){u=String(u||"").trim();return /^https?:\/\/\S+$/i.test(u)?u:"";}
-function linkEtichettaP(p){return urlSicuro(p.urlEtichetta)||linkEtichetta(p.nome+(p.reg?" "+p.reg:""));}
+function linkEtichettaP(p){return urlSicuro(p.urlEtichetta)||linkEtichetta(p.nome);}
 function impiegoPieno(o){return Object.keys(o||{}).some(k=>String(o[k]||"").trim());}
 function selUnita(attr,val){
   const u=UNITA().slice();if(val&&u.indexOf(val)<0)u.push(val);
@@ -3933,13 +4000,15 @@ function selUnita(attr,val){
 }
 function impiegoHTML(o,i,pr){
   const a=k=>'data-pd-imp="'+i+'" data-ik="'+k+'"';
-  return '<div class="imp-blocco"><div class="imp-n"><span>Impiego '+(i+1)+'</span><button class="ri-x" data-pd-imp-x="'+i+'" aria-label="Togli l’impiego">×</button></div>'+
+  const et=o.fonte==="etichetta";
+  return '<div class="imp-blocco'+(et?" da-et":"")+'"><div class="imp-n"><span>Impiego '+(i+1)+(et?' · <i class="imp-et">dall’etichetta</i>':o.rif?' · <i class="imp-et mano">corretto a mano</i>':"")+'</span><button class="ri-x" data-pd-imp-x="'+i+'" aria-label="Togli l’impiego">×</button></div>'+
     '<div class="due"><div class="campo"><label>Coltura</label><input type="text" '+a("col")+' list="'+pr+'-l-col" value="'+esc(o.col||"")+'" autocomplete="off" aria-label="Coltura"></div>'+
     '<div class="campo"><label>Avversità</label><input type="text" '+a("avv")+' list="'+pr+'-l-avv" value="'+esc(o.avv||"")+'" autocomplete="off" aria-label="Avversità"></div></div>'+
     '<div class="campo"><label>Dose in etichetta</label><div style="display:flex;gap:6px"><input type="text" '+a("dose")+' value="'+esc(o.dose||"")+'" placeholder="anche un intervallo" style="flex:1;min-width:0" aria-label="Dose in etichetta">'+
       selUnita(a("unita"),o.unita||"")+'</div></div>'+
     '<div class="due"><div class="campo"><label>Carenza (giorni)</label><input type="text" inputmode="numeric" '+a("car")+' value="'+esc(o.car||"")+'" aria-label="Carenza in giorni"></div>'+
     '<div class="campo"><label>Max trattamenti/anno</label><input type="text" inputmode="numeric" '+a("max")+' value="'+esc(o.max||"")+'" aria-label="Numero massimo di trattamenti all’anno"></div></div>'+
+    (o.rif?'<details class="imp-rif"><summary>Il testo dell’etichetta</summary><p>'+esc(o.rif)+'</p></details>':"")+
   '</div>';
 }
 function campiFito(p,pr){
@@ -3967,19 +4036,20 @@ function campiFito(p,pr){
 /* legge i campi di una scheda (nuova o esistente) dentro l'oggetto prodotto */
 function leggiCampiProdotto(root,p){
   let c=false;
-  root.querySelectorAll("[data-pd]").forEach(function(el){const k=el.dataset.pd,v=el.tagName==="SELECT"?el.value:el.value.trim();if((p[k]||"")!==v){p[k]=v;c=true;}});
+  root.querySelectorAll("[data-pd]").forEach(function(el){const k=el.dataset.pd,v=el.tagName==="SELECT"?el.value:el.value.trim();if((p[k]||"")!==v){p[k]=v;c=true;
+    if(k==="dose"||k==="unita"){p.doseFissa=!!String(p.dose||"").trim();p.doseRif="";}}});
   root.querySelectorAll("[data-pd-nota]").forEach(function(el){const i=+el.dataset.pdNota;if(p.note[i]!==el.value){p.note[i]=el.value;c=true;}});
   root.querySelectorAll("[data-pd-imp]").forEach(function(el){
     const o=(p.impieghi||[])[+el.dataset.pdImp];if(!o)return;
     const k=el.dataset.ik,v=el.tagName==="SELECT"?el.value:el.value.trim();
-    if((o[k]||"")!==v){o[k]=v;c=true;}
+    if((o[k]||"")!==v){o[k]=v;c=true;if(o.fonte==="etichetta")o.fonte="";}
   });
   return c;
 }
 /* --- NUOVA SCHEDA PRODOTTO: bozza, entra nel catalogo solo con «Salva» --- */
 let NP=null;
 function nuovaSchedaProdotto(nome){
-  NP={nome:String(nome||"").replace(/\s+/g," ").trim(),usi:0,note:[""],categorie:[],impieghi:[{}]};
+  NP={nome:String(nome||"").replace(/\s+/g," ").trim(),usi:0,note:[""],categorie:[],impieghi:[{}],et:null};
   CAMPI_FITO.forEach(function(k){NP[k]="";});
   if(CAT.cat&&CAT.cat!=="_senza")NP.categorie=[CAT.cat];
   disegnaNuovoProdotto();
@@ -3989,7 +4059,7 @@ function disegnaNuovoProdotto(){
   const p=NP;
   $("#p-nuovo-prod").innerHTML=
   '<div class="barra-p"><button class="indietro" data-np-chiudi>‹ Annulla</button><span class="titolo-p">Nuova scheda</span><button class="salva" data-np-salva>Salva</button></div>'+
-  '<div class="wrap">'+
+  '<div class="wrap">'+etichettaHTML(p,"np")+
   '<div class="sez"><h3>Prodotto</h3>'+
     '<div class="campo"><label for="np-nome">Nome commerciale</label><input type="text" id="np-nome" value="'+esc(p.nome)+'" placeholder="come scritto in etichetta" autocomplete="off"></div>'+
     '<div id="np-dup"></div>'+
@@ -4014,6 +4084,7 @@ function disegnaNuovoProdotto(){
 function controllaDoppione(){
   const i=$("#np-nome"),box=$("#np-dup");if(!i||!box)return;
   const n=i.value.replace(/\s+/g," ").trim(),g=n?prodottoNoto(n):null;
+  const lk=$("#p-nuovo-prod [data-et-link]");if(lk)lk.href=linkEtichetta(n||"prodotto fitosanitario");
   box.innerHTML=g?'<div class="np-dup">«'+esc(g.nome)+'» è già nel catalogo: salvando, i dati che scrivi qui si aggiungono alla sua scheda senza toccare i campi già compilati.'+
     '<button data-np-esist="'+esc(g.nome)+'">Apri la scheda esistente</button></div>':"";
 }
@@ -4039,14 +4110,514 @@ function salvaNuovoProdotto(){
     if(!confirm("«"+p.nome+"» è già nel catalogo. Aggiungere i dati che hai scritto alla sua scheda? I campi già compilati non cambiano."))return;
     CAMPI_FITO.forEach(function(k){if(NP[k]&&!p[k])p[k]=NP[k];});
     p.categorie=p.categorie||[];NP.categorie.forEach(function(c){if(p.categorie.indexOf(c)<0)p.categorie.push(c);});
-    p.note=(p.note||[]).concat(note);p.impieghi=(p.impieghi||[]).concat(imp);
+    p.note=(p.note||[]).concat(note);p.impieghi=(p.impieghi||[]).concat(imp.filter(o=>o.fonte!=="etichetta"));
+    if(NP.et&&NP.et.r)aggiornaDaEtichetta(p,NP.et.r,NP.et.pdf,true);
   }else{
     p={nome:NP.nome,usi:0,note:note,categorie:NP.categorie.slice(),impieghi:imp};
     CAMPI_FITO.forEach(function(k){p[k]=NP[k]||"";});
     if(!p.formulato)p.formulato=formulatoDaNome(p.nome)||"";
+    if(NP.doseFissa)p.doseFissa=true;
+    if(NP.et&&NP.et.r){p.et=infoEt(NP.et.r,NP.et.pdf,null);p.et.cambi=[];conservaEtichetta(p.et.id,NP.et.pdf,NP.et.r);}
     DB.prodotti.push(p);
   }
   salva();NP=null;chiudiPannelli();disegnaProdotti();apriProdotto(p.nome);avviso("Scheda salvata nella Banca Dati");
+}
+/* ============================================================
+   9ter. v8.4 — ETICHETTA: lettura del PDF e compilazione automatica
+   Il testo si estrae sul telefono con pdf.js; qui lo si interpreta.
+   Ogni valore viene dall'etichetta: se una voce non si trova resta vuota.
+   ============================================================ */
+/* righe di una pagina a partire dai pezzi di testo di pdf.js */
+function righePagina(it,W){
+  it=it.slice().sort((a,b)=>(b.y-a.y)||(a.x-b.x));
+  const righe=[];
+  it.forEach(function(i){
+    const r=righe[righe.length-1];
+    if(r&&Math.abs(r.y-i.y)<=Math.max(2,Math.min(r.h,i.h)*0.45))r.it.push(i);
+    else righe.push({y:i.y,h:i.h,it:[i]});
+  });
+  righe.forEach(r=>r.it.sort((a,b)=>a.x-b.x));
+  // due colonne: un corridoio verticale libero a metà pagina, con testo a sinistra e a destra.
+  // Le tabelle non si dividono: a destra hanno dosi e giorni, cioè celle che cominciano con un numero.
+  let taglio=null,meglio=1e9;
+  if(righe.length>=16&&W){
+    for(let x=W*0.38;x<=W*0.62;x+=W*0.005){
+      let attraversa=0,sxN=0,dxN=0,num=0;
+      righe.forEach(function(r){
+        if(r.it.some(i=>i.x<x-2&&i.x+i.w>x+2)){attraversa++;return;}
+        const sx=r.it.filter(i=>i.x+i.w<=x+2),dx=r.it.filter(i=>i.x>=x-2);
+        if(sx.length)sxN++;
+        if(dx.length){dxN++;if(/^\s*\d/.test(dx[0].s))num++;}
+      });
+      const ok=attraversa<=righe.length*0.15&&sxN>=8&&dxN>=8&&sxN>=righe.length*0.15&&dxN>=righe.length*0.15&&num<dxN*0.4;
+      const voto=attraversa*1000+Math.abs(x-W/2);
+      if(ok&&voto<meglio){meglio=voto;taglio=x;}
+    }
+  }
+  const unisci=function(l){
+    let s="";
+    l.forEach(function(i,k){
+      if(k){
+        const p=l[k-1],gap=i.x-(p.x+p.w);
+        s+=gap>Math.max(i.h,p.h)*1.6?" ¦ ":gap>Math.max(i.h,p.h)*0.12?" ":"";
+      }
+      s+=i.s;
+    });
+    return s.replace(/\s+/g," ").trim();
+  };
+  if(taglio===null)return righe.map(r=>unisci(r.it)).filter(Boolean);
+  // le righe a tutta pagina (titoli) restano al loro posto; fra l'una e l'altra si legge prima la colonna sinistra, poi la destra
+  const out=[];let sx=[],dx=[];
+  const svuota=function(){Array.prototype.push.apply(out,sx.concat(dx));sx=[];dx=[];};
+  righe.forEach(function(r){
+    if(r.it.some(i=>i.x<taglio-2&&i.x+i.w>taglio+2)){svuota();out.push(unisci(r.it));return;}
+    const a=r.it.filter(i=>i.x<taglio),b=r.it.filter(i=>i.x>=taglio);
+    if(a.length)sx.push(unisci(a));if(b.length)dx.push(unisci(b));
+  });
+  svuota();
+  return out.filter(Boolean);
+}
+/* il nome del prodotto: il testo più grande della prima pagina */
+function titoloGrande(it){
+  const ok=it.filter(i=>/[A-Za-z]/.test(i.s)&&!/^(attenzione|pericolo|etichetta|foglio illustrativo)/i.test(i.s.trim()));
+  if(!ok.length)return "";
+  const hmax=Math.max.apply(null,ok.map(i=>i.h));
+  if(hmax<11)return "";
+  const big=ok.filter(i=>i.h>=hmax*0.92).sort((a,b)=>(b.y-a.y)||(a.x-b.x));
+  const y0=big[0].y,riga=big.filter(i=>Math.abs(i.y-y0)<=hmax*0.5);
+  const s=riga.map(i=>i.s).join(" ").replace(/[®™©]/g,"").replace(/\s+/g," ").trim();
+  return s.length>=2&&s.length<=40?s:"";
+}
+
+/* colture riconosciute nel testo; «t» indica le colture che segui (vanno nella scheda) */
+const COLT_ET=[
+  {re:/\bagrum[ie]\b/i,n:"Agrumi",t:1},
+  {re:/\baranc(?:io|i|e|eti?)\b/i,n:"Arancio",t:1},
+  {re:/\blimon[ei]\b/i,n:"Limone",t:1},
+  {re:/\bmandarin[oi]\b|\bmandaranc\w*/i,n:"Mandarino",t:1},
+  {re:/\bclementin[aeio]\b/i,n:"Clementino",t:1},
+  {re:/\bpompelm[oi]\b/i,n:"Pompelmo",t:1},
+  {re:/\bbergamott[oi]\b/i,n:"Bergamotto",t:1},
+  {re:/\bcedr[oi]\b/i,n:"Cedro",t:1},
+  {re:/\bfico\s*d\s*['’`]?\s*india\b|\bfichi\s*d\s*['’`]?\s*india\b|\bficodindia\b|\bopunzi\w*|\bopuntia\b/i,n:"Fico d'India",t:1},
+  {re:/\boliv[oi]\b/i,n:"Olivo",t:1},
+  {re:/\bvite\b|\bviti\b|\buva da (?:tavola|vino)\b/i,n:"Vite",t:1},
+  {re:/\bpesc[oh]i?\b|\bnettarin[aeio]\b|\bpercoc\w*/i,n:"Pesco",t:1},
+  {re:/\bnespol[oi]\b/i,n:"Nespolo",t:1},
+  {re:/\bmel[oi]\b|\bpero\b|\bperi\b|\bpomacee\b|\bdrupacee\b|\balbicocc\w*|\bciliegi\w*|\bsusin\w*|\bmandorl\w*|\bnoc[ei]\b|\bnocciol\w*|\bactinidia\b|\bkiwi\b|\bkaki\b|\bmelogran\w*|\bfragol\w*|\bpomodor\w*|\bmelanzan\w*|\bpeperon\w*|\bpatat\w*|\bzucchin\w*|\bcetriol\w*|\bmelon[ei]\b|\bcocomer\w*|\banguri\w*|\bzucc[ah]e?\b|\bcucurbitacee\b|\blattug\w*|\binsalat\w*|\bspinac\w*|\bcavol\w*|\bbroccol\w*|\bcarciof\w*|\bcipoll\w*|\baglio\b|\bporro\b|\bcarot\w*|\bfinocchi\w*|\bsedano\b|\bfagiol\w*|\bpisell\w*|\bfava\b|\bfrumento\b|\bgrano\b|\borzo\b|\bmais\b|\briso\b|\bsoia\b|\bgirasole\b|\bbarbabietol\w*|\btabacco\b|\bortaggi\b|\bortive\b|\bfloreal\w*|\bornamental\w*|\bvivai\b|\btappeti erbosi\b|\bfico\b(?!\s*d)/i,n:"",t:0}
+];
+const RE_SEZ_IMPIEGO=/(campi\s*(?:,|e)?\s*(?:dosi|di\s*impiego)|dosi\s*(?:ed?\s*epoche|e\s*modalit|d\W?\s*impiego|di\s*impiego|di\s*impiego)|modalit[aà]\s*(?:e\s*dosi\s*)?d\W?\s*(?:impiego|uso)|colture\s*(?:e|,)\s*dosi|istruzioni\s*per\s*l\W?\s*uso|impieghi\s*autorizzati|colture\s*autorizzate)/i;
+const RE_FINE_IMPIEGO=/(compatibilit[aà]|fitotossicit[aà]|avvertenz[ae]|da\s*impiegarsi\s*esclusivamente|etichetta\s*autorizzata|smaltimento|non\s*contaminare\s*l\W?acqua|il\s*contenitore\s*completamente\s*svuotato)/i;
+const RE_DOSE=/(\d+(?:[.,]\d+)?)(?:\s*(?:[-–÷]|a|fino\s*a)\s*(\d+(?:[.,]\d+)?))?\s*(ml|cc|l|lt|litri|g|gr|grammi|kg|chili|chilogrammi)\s*(?:di\s*prodotto\s*(?:commerciale\s*)?)?(?:\/|per|in|x|ogni)\s*(?:100\s*(?:l|lt|litri)\b|hl\b|ettolitr\w*|ha\b|ettar\w*|1000\s*(?:m2|mq|m²)|1\.?000\s*(?:l|litri)|pianta\b|piante\b|m2|mq|m²)/gi;
+const MAPPA_FORM=[
+  [/granul\w*\s*(?:idro)?dispersibil|granul\w*\s*idrodisperdibil|granul\w*\s*dispersibil\w*\s*in\s*acqua/i,"WG"],
+  [/polvere\s*bagnabil/i,"WP"],
+  [/sospo\s*-?\s*emulsion|suspo\s*-?\s*emulsion/i,"SE"],
+  [/sospensione\s*(?:di\s*)?(?:capsule|microcapsule)|microincapsulat/i,"CS"],
+  [/dispersione\s*oleosa|sospensione\s*(?:concentrata\s*)?oleosa|sospensione\s*in\s*olio/i,"OD"],
+  [/sospensione\s*concentrat|flowable|flussidante/i,"SC"],
+  [/emulsione\s*(?:,\s*)?olio\s*in\s*acqua|emulsione\s*acquosa/i,"EW"],
+  [/microemulsion/i,"ME"],
+  [/concentrato\s*emulsionabil|emulsionabile\s*concentrat|liquido\s*emulsionabil/i,"EC"],
+  [/concentrato\s*solubil|liquido\s*solubil|soluzione\s*concentrat|liquido\s*idrosolubil/i,"SL"],
+  [/granul\w*\s*(?:idro)?solubil/i,"SG"],
+  [/polvere\s*(?:idro)?solubil/i,"SP"],
+  [/microgranul|\bgranulare\b|\bgranuli\b(?!\s*(?:idro|dispers|solub))/i,"GR"],
+  [/esca\s*(?:pronta|granulare)/i,"RB"],
+  [/polvere\s*secca|polvere\s*per\s*impolverazione/i,"DP"]
+];
+function dataEt(g,m,a){
+  a=+a;if(a<100)a+=2000;
+  if(!(+g>=1&&+g<=31&&+m>=1&&+m<=12&&a>=1970&&a<=2100))return "";
+  return a+"-"+String(+m).padStart(2,"0")+"-"+String(+g).padStart(2,"0");
+}
+function primaFrase(s,n){s=String(s||"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n-1).replace(/\s+\S*$/,"")+"…":s;}
+/* posizioni delle colture nel testo, saltando quelle dentro le parentesi (le specie elencate dopo «Agrumi») */
+function trovaColture(s){
+  const out=[];
+  COLT_ET.forEach(function(c){
+    const re=new RegExp(c.re.source,"gi");let m;
+    while((m=re.exec(s))){
+      const prima=s.slice(0,m.index);
+      const aperte=(prima.match(/\(/g)||[]).length-(prima.match(/\)/g)||[]).length;
+      if(aperte>0)continue;
+      out.push({i:m.index,f:m.index+m[0].length,n:c.n,t:c.t});
+    }
+  });
+  out.sort((a,b)=>a.i-b.i||b.f-a.f);
+  return out.filter((c,k)=>!k||c.i>=out[k-1].f);
+}
+function nomiColture(l){const v=[];l.forEach(function(c){if(c.t&&v.indexOf(c.n)<0)v.push(c.n);});return v;}
+/* carenze: «Sospendere i trattamenti 14 giorni prima della raccolta per agrumi; 21 per olivo» */
+function leggiCarenze(testo){
+  const out={},frasi=[];let tutte=null;
+  const re=/(sospendere\s+i\s+trattamenti|intervallo\s+(?:di\s+sicurezza|pre-?\s*raccolta)|tempo\s+di\s+carenza|carenza)[^]*?(?:\.(?=\s|$)|$)/gi;let m;
+  while((m=re.exec(testo))){if(/\d/.test(m[0]))frasi.push(m[0].slice(0,420));}
+  frasi.forEach(function(f){
+    const num=[];const rn=/(\d{1,3})\s*(?:giorni|gg\.?|gg\b|d\b)/gi;let k;
+    while((k=rn.exec(f)))num.push({i:k.index,f:k.index+k[0].length,v:k[1]});
+    if(!num.length)return;
+    num.forEach(function(n,j){
+      const dopo=f.slice(n.f,j+1<num.length?num[j+1].i:f.length);
+      const prima=f.slice(j?num[j-1].f:0,n.i);
+      let c=nomiColture(trovaColture(dopo.split(/[;:]/)[0]));
+      if(!c.length&&!trovaColture(dopo.split(/[;:]/)[0]).length)c=nomiColture(trovaColture(prima.split(/;/).pop()));
+      if(!c.length&&!trovaColture(f).length&&num.length===1)tutte=n.v;
+      c.forEach(function(x){if(!out[x])out[x]=n.v;});
+    });
+  });
+  return {per:out,tutte:tutte};
+}
+function carenzaPer(col,C){
+  const agr=["Arancio","Limone","Mandarino","Clementino","Pompelmo","Bergamotto","Cedro"];
+  for(let i=0;i<col.length;i++){
+    if(C.per[col[i]])return C.per[col[i]];
+    if(agr.indexOf(col[i])>=0&&C.per.Agrumi)return C.per.Agrumi;
+    if(col[i]==="Agrumi"){for(let j=0;j<agr.length;j++)if(C.per[agr[j]])return C.per[agr[j]];}
+  }
+  return C.tutte||"";
+}
+function unitaDose(u,rif){
+  u=u.toLowerCase();
+  u=/^(ml|cc)$/.test(u)?"ml":/^(l|lt|litri)$/.test(u)?"L":/^(g|gr|grammi)$/.test(u)?"g":"kg";
+  rif=rif.toLowerCase();
+  const r=/100\s*(l|lt|litri)|hl|ettolitr/.test(rif)?"hl":/ha\b|ettar/.test(rif)?"ha":/pianta|piante/.test(rif)?"pianta":/1\.?000\s*(l|litri)/.test(rif)?"1000 L":/1000\s*(m2|mq|m²)/.test(rif)?"1000 m²":"m²";
+  return u+"/"+r;
+}
+function leggiImpieghi(testo,C){
+  let a=testo.search(RE_SEZ_IMPIEGO);
+  let sez=a>=0?testo.slice(a):testo;
+  const f=sez.slice(40).search(RE_FINE_IMPIEGO);
+  if(f>=0)sez=sez.slice(0,f+40);
+  const pos=trovaColture(sez),blocchi=[];
+  pos.forEach(function(c,k){
+    const fine=k+1<pos.length?pos[k+1].i:sez.length;
+    blocchi.push({col:[c],testo:sez.slice(c.i,fine)});
+  });
+  // «Melo e pero: …» o «Agrumi, olivo: …»: la coltura senza dose passa al blocco successivo
+  for(let k=0;k<blocchi.length-1;k++){
+    const b=blocchi[k],dopoCol=b.testo.slice(b.col[b.col.length-1].f-b.col[b.col.length-1].i);
+    if(dopoCol.length<14&&!new RegExp(RE_DOSE.source,"i").test(dopoCol)){
+      blocchi[k+1].col=b.col.concat(blocchi[k+1].col);blocchi[k+1].testo=b.testo+blocchi[k+1].testo;b.vuoto=true;
+    }
+  }
+  const out=[];
+  blocchi.forEach(function(b){
+    if(b.vuoto)return;
+    const col=nomiColture(b.col);if(!col.length)return;
+    const t=b.testo.replace(/\s*¦\s*/g," ¦ ");
+    const rd=new RegExp(RE_DOSE.source,"gi"),d=rd.exec(t);
+    let dose="",unita="";
+    if(d){dose=d[1].replace(".",",")+(d[2]?"-"+d[2].replace(".",","):"");unita=unitaDose(d[3],d[0].slice(d[0].search(/(?:\/|per|in|x|ogni)\s*[\d.]*\s*\D*$/i)));}
+    // avversità: dopo «contro», oppure (tabella) la cella dopo la coltura
+    let avv="";
+    const ct=t.match(/(?:contro|per\s+il\s+controllo\s+d\w*|per\s+la\s+lotta\s+contro|lotta\s+a(?:lla|l|gli|i|lle)?)\s+([^]*?)(?=\s+(?:alla\s+dose|alle\s+dosi|dose|impiegando|utilizzando|con\s+\d|\d)|[.;]|$)/i);
+    if(ct)avv=ct[1];
+    else{const cell=t.split("¦");if(cell.length>2)avv=cell[1];}
+    avv=primaFrase(avv.replace(/^[\s:,–-]+|[\s:,–-]+$/g,""),110);
+    if(/^\d/.test(avv))avv="";
+    const mx=t.match(/(?:al\s+)?(?:massimo|max\.?|non\s+pi[uù]\s+di|fino\s+a)\s*(?:di\s*)?(\d{1,2})\s*(?:trattament|applicazion|interventi|irrorazion)/i)||
+      t.match(/(\d{1,2})\s*(?:trattament|applicazion|interventi)\w*\s*(?:all['’]\s*anno|l['’]\s*anno|per\s+anno|per\s+stagione|per\s+ciclo|\/\s*anno|annu)/i);
+    let max=mx?mx[1]:"";
+    let car=carenzaPer(col,C);
+    // tabella: coltura ¦ avversità ¦ dose ¦ n. max ¦ giorni
+    const cell=t.split("¦").map(x=>x.trim());
+    if(cell.length>=4){
+      // nella riga della tabella i giorni della riga valgono più della frase generale
+      const gg=t.split("¦").slice(1).join("¦").match(/(\d{1,3})\s*(?:giorni|gg)\b/i);if(gg)car=gg[1];
+      if(!max){const di=cell.findIndex(x=>new RegExp(RE_DOSE.source,"i").test(x));
+        if(di>=0)for(let j=di+1;j<cell.length;j++){if(/^\d{1,2}$/.test(cell[j])){max=cell[j];break;}}}
+    }
+    if(!dose&&!avv)return;
+    out.push({col:col.join(", "),avv:avv,dose:dose,unita:unita,car:car||"",max:max,fonte:"etichetta",rif:primaFrase(t.replace(/\s*¦\s*/g," · "),320)});
+  });
+  return out;
+}
+function analizzaEtichetta(righe,nomeGrande){
+  // testo continuo: unisce le parole spezzate a fine riga
+  const testo=righe.join("\n").replace(/(\w)-\n(\p{Ll})/gu,"$1$2").replace(/\n/g," ").replace(/\s+/g," ");
+  const r={nome:nomeGrande||""};
+  let m=testo.match(/registrazion\w*\s*(?:del\s*)?(?:ministero\s*della\s*(?:salute|sanit[aà])\s*)?(?:n\.?|nr\.?|num(?:ero)?\.?)\s*[°º]?\s*:?\s*(\d{3,6})(?:\s*del\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}))?/i)||
+    testo.match(/reg\.?\s*(?:min\.?\s*(?:sal\.?|san\.?)\s*)?n\.?\s*[°º]?\s*(\d{3,6})(?:\s*del\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}))?/i);
+  if(m){r.reg=m[1];if(m[2])r.dataReg=dataEt(m[2],m[3],m[4]);}
+  m=testo.match(/etichetta\s+autorizzata\s+con\s+(?:decreto\s+dirigenziale|d\.\s*d\.|dd|decreto)\s*(?:n\.?\s*\d+\s*)?del\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/i);
+  if(m)r.dataEt=dataEt(m[1],m[2],m[3]);
+  // titolare: dichiarato, oppure la prima ragione sociale che non sia officina o distributore
+  m=testo.match(/titolare\s+(?:della\s+)?(?:registrazione|autorizzazione)\s*:?\s*(.{3,120}?)(?=\s*[–—\-,]\s*(?:via|v\.le|viale|piazza|p\.zza|corso|c\.so|strada|loc\.|localit|\d)|\s*\(|$)/i);
+  if(m)r.titolare=m[1].trim();
+  else{
+    const suff=/\b(S\.?\s?p\.?\s?A\.?|S\.?\s?r\.?\s?l\.?|GmbH|B\.\s?V\.?|Ltd\.?|Limited|N\.\s?V\.?|S\.\s?A\.?|S\.\s?L\.?|S\.\s?A\.\s?S\.?|Inc\.?|Kft\.?|U\.\s?A\.?|A\/S|AG)(?=[\s,–—\-]|$)/;
+    for(let i=0;i<righe.length;i++){
+      const l=righe[i],ms=l.match(suff);
+      if(!ms||/officin|stabiliment|distribuit|prodotto\s+da|confezionat|formulat|importat|prodotto\s+e\s+confezion|rietichett/i.test(l+" "+(righe[i-1]||"")))continue;
+      const nome=l.slice(0,ms.index+ms[0].length).replace(/^.*?(?:impresa|ditta)\s*:?\s*/i,"").trim();
+      if(nome.length>=4&&nome.length<=80){r.titolare=nome;break;}
+    }
+  }
+  // composizione
+  m=testo.match(/(?:composizione\s*:?\s*)?100\s*(?:g|gr|grammi|ml|cc)\.?\s*(?:di\s*)?(?:prodotto\s*)?contengono\s*:?\s*([^]*?)(?=\s*(?:co-?\s*formulant|coadiuvant\w*\s*e\s*co|inerti|q\.?\s*b\.?\s*a)|$)/i);
+  if(m&&m[1].length<400)r.sa=primaFrase(m[1].replace(/^[\s:–-]+|[\s:;,–-]+$/g,""),220);
+  else{m=testo.match(/composizione\s*:?\s*([^]{3,220}?)(?=\s*(?:co-?\s*formulant|q\.?\s*b\.?\s*a)|$)/i);if(m)r.sa=primaFrase(m[1].replace(/^[\s:–-]+|[\s:;,–-]+$/g,""),220);}
+  if(r.sa&&!/\d/.test(r.sa))delete r.sa;
+  for(let i=0;i<MAPPA_FORM.length;i++){if(MAPPA_FORM[i][0].test(testo.slice(0,Math.max(600,testo.length*0.25)))){r.formulato=MAPPA_FORM[i][1];break;}}
+  // pericoli: avvertenza, frasi H ed EUH
+  const avv=righe.map(l=>l.trim()).find(l=>/^(PERICOLO|ATTENZIONE)$/.test(l));
+  const H=[];const rh=/\b(EUH\s?\d{3}[A-Za-z]?|H\s?\d{3}(?:[A-Za-z]{1,2})?)\b/g;
+  while((m=rh.exec(testo))){const c=m[1].replace(/\s/g,"");if(H.indexOf(c)<0)H.push(c);}
+  if(avv||H.length)r.pericolo=[avv?avv.charAt(0)+avv.slice(1).toLowerCase():"",H.join(", ")].filter(Boolean).join(" · ");
+  // modo d'azione
+  m=testo.match(/\b(IRAC|FRAC|HRAC)\b\W{0,12}(?:gruppo|group|codice|classe|classificazione|mode of action|moa)?\s*:?\s*([0-9]{1,2}[A-Z]?\d?|[A-Z]{1,2}\d{0,2})\b/i)||
+    testo.match(/\bgruppo\s*:?\s*([0-9]{1,2}[A-Z]?|M\s?\d{1,2})\s*\(?\s*(?:dell[ao]\s*classificazione\s*)?(IRAC|FRAC|HRAC)\b/i);
+  if(m)r.moa=/^(IRAC|FRAC|HRAC)$/i.test(m[1])?m[1].toUpperCase()+" "+m[2].toUpperCase():m[2].toUpperCase()+" "+m[1].toUpperCase().replace(/\s/g,"");
+  // rientro
+  m=testo.match(/rientr\w*[^.]{0,160}?(\d{1,3})\s*(ore|h|giorni|gg)\b/i);
+  if(m)r.rientro=m[1]+" "+(/^(h|ore)$/i.test(m[2])?"ore":"giorni")+(/asciutt/i.test(m[0]+testo.slice(m.index,m.index+260).split(".")[0])?", a vegetazione asciutta":"");
+  else if(/rientr\w*[^.]{0,160}asciutt/i.test(testo))r.rientro="a vegetazione asciutta";
+  const C=leggiCarenze(testo);
+  r.impieghi=leggiImpieghi(testo,C);
+  r.testo=righe.join("\n");
+  return r;
+}
+/* --- pdf.js: dal repository dell'app, altrimenti dalla rete (solo la prima volta) --- */
+const PDFJS_FONTI=[["lib/pdf.min.js","lib/pdf.worker.min.js"],
+  ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js","https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js"]];
+let PDFJS_P=null;
+function caricaScript(src){
+  return new Promise(function(ok,ko){
+    const s=document.createElement("script");s.src=src;
+    s.onload=function(){ok();};s.onerror=function(){s.remove();ko(new Error("script "+src));};
+    document.head.appendChild(s);
+  });
+}
+function pdfjs(){
+  if(window.pdfjsLib&&window.pdfjsLib.GlobalWorkerOptions.workerSrc)return Promise.resolve(window.pdfjsLib);
+  if(PDFJS_P)return PDFJS_P;
+  let i=0;
+  const prova=function(){
+    if(i>=PDFJS_FONTI.length)return Promise.reject(new Error("pdfjs"));
+    const f=PDFJS_FONTI[i++];
+    return caricaScript(f[0]).then(function(){
+      if(!window.pdfjsLib)throw new Error("pdfjs");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(f[1],location.href).href;
+      return window.pdfjsLib;
+    }).catch(prova);
+  };
+  PDFJS_P=prova().catch(function(e){PDFJS_P=null;throw e;});
+  return PDFJS_P;
+}
+async function leggiPdf(buf){
+  const lib=await pdfjs();
+  const doc=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+  let righe=[],nome="";
+  for(let n=1;n<=doc.numPages;n++){
+    const pg=await doc.getPage(n),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+    const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,
+      h:Math.hypot(i.transform[2],i.transform[3])||i.height||10}));
+    righe=righe.concat(righePagina(it,vp.width));
+    if(n===1)nome=titoloGrande(it);
+  }
+  const r=analizzaEtichetta(righe,nome);r.pagine=doc.numPages;
+  try{doc.destroy();}catch(e){}
+  return r;
+}
+
+/* --- il PDF resta su questo telefono (IndexedDB): la scheda, che si sincronizza, tiene solo i dati letti --- */
+function etDb(){
+  return new Promise(function(ok,ko){
+    if(!window.indexedDB){ko(new Error("idb"));return;}
+    const r=indexedDB.open("quaderno-etichette",1);
+    r.onupgradeneeded=function(){r.result.createObjectStore("pdf");};
+    r.onsuccess=function(){ok(r.result);};r.onerror=function(){ko(r.error);};
+  });
+}
+function etScrivi(id,val){
+  return etDb().then(db=>new Promise(function(ok,ko){
+    const tx=db.transaction("pdf","readwrite");tx.objectStore("pdf").put(val,id);
+    tx.oncomplete=function(){ok(true);};tx.onerror=function(){ko(tx.error);};
+  }));
+}
+function etLeggi(id){
+  return etDb().then(db=>new Promise(function(ok,ko){
+    const q=db.transaction("pdf","readonly").objectStore("pdf").get(id);
+    q.onsuccess=function(){ok(q.result||null);};q.onerror=function(){ko(q.error);};
+  }));
+}
+function conservaEtichetta(id,file,r){
+  etScrivi(id,{blob:file,nome:file.name||"etichetta.pdf",testo:r.testo||"",data:r.dataEt||"",salvata:oggiISO()})
+    .catch(function(){avviso("Dati letti; il PDF non si è potuto salvare sul telefono");});
+}
+
+/* --- dall'etichetta alla scheda --- */
+const CAMPI_ET=[["reg","n. registrazione"],["titolare","impresa titolare"],["sa","composizione"],["formulato","formulato"],
+  ["pericolo","pericoli"],["moa","modo d’azione"],["rientro","rientro"]];
+function stessoNome(a,b){
+  const x=norm(a),y=norm(b);if(!x||!y)return true;
+  if(x.indexOf(y)>=0||y.indexOf(x)>=0)return true;
+  const tx=x.split(" ").filter(w=>w.length>=3),ty=y.split(" ").filter(w=>w.length>=3);
+  return tx.some(w=>ty.indexOf(w)>=0);
+}
+function infoEt(r,file,vecchio){
+  return {id:(vecchio&&vecchio.id)||nuovoId(),data:r.dataEt||"",dataReg:r.dataReg||"",letta:oggiISO(),
+    file:file&&file.name?file.name:"",pagine:r.pagine||0,nImp:(r.impieghi||[]).length,
+    campi:CAMPI_ET.filter(c=>r[c[0]]).map(c=>c[1]),cambi:[]};
+}
+/* applica l'etichetta letta: i dati dell'etichetta prevalgono, gli impieghi scritti a mano restano.
+   Restituisce false se l'agronomo annulla. */
+function aggiornaDaEtichetta(p,r,file,silenzioso){
+  if(!silenzioso){
+    const dubbi=[];
+    if(r.reg&&p.reg&&String(+r.reg)!==String(+p.reg))dubbi.push("il numero di registrazione dell’etichetta è "+r.reg+", nella scheda c’è "+p.reg);
+    if(r.nome&&p.nome&&!stessoNome(r.nome,p.nome))dubbi.push("il nome in etichetta sembra «"+r.nome+"»");
+    if(p.et&&p.et.data&&r.dataEt&&r.dataEt<p.et.data)dubbi.push("questa etichetta (del "+dataIt(r.dataEt)+") è più vecchia di quella già letta (del "+dataIt(p.et.data)+")");
+    if(dubbi.length&&!confirm("Attenzione: "+dubbi.join("; ")+".\n\nUsare comunque questa etichetta per «"+(p.nome||"il prodotto")+"»?"))return false;
+  }
+  const prima=p.et&&p.et.letta?p.et:null,cambi=[];
+  CAMPI_ET.forEach(function(c){
+    const k=c[0],v=r[k];if(!v)return;
+    if(prima&&p[k]&&String(p[k])!==String(v))cambi.push(c[1].charAt(0).toUpperCase()+c[1].slice(1)+": «"+p[k]+"» → «"+v+"»");
+    p[k]=v;
+  });
+  const vecchi=(p.impieghi||[]).filter(o=>o.fonte==="etichetta");
+  const nuovi=(r.impieghi||[]).map(o=>Object.assign({},o));
+  // un impiego scritto a mano uguale a uno dell'etichetta viene assorbito
+  const miei=(p.impieghi||[]).filter(o=>o.fonte!=="etichetta"&&impiegoPieno(o)&&
+    !nuovi.some(n=>norm(n.col)===norm(o.col)&&String(n.dose||"")===String(o.dose||"")));
+  if(prima){
+    nuovi.forEach(function(n){
+      const o=vecchi.find(x=>norm(x.col)===norm(n.col));
+      if(!o)cambi.push("Nuovo impiego: "+n.col+(n.avv?" contro "+n.avv:""));
+      else{
+        const d=[];
+        if(String(o.dose||"")+(o.unita||"")!==String(n.dose||"")+(n.unita||""))d.push("dose "+((o.dose||"—")+" "+(o.unita||"")).trim()+" → "+((n.dose||"—")+" "+(n.unita||"")).trim());
+        if(String(o.car||"")!==String(n.car||""))d.push("carenza "+(o.car||"—")+" → "+(n.car||"—")+" giorni");
+        if(String(o.max||"")!==String(n.max||""))d.push("trattamenti massimi "+(o.max||"—")+" → "+(n.max||"—"));
+        if(d.length)cambi.push(n.col+": "+d.join("; "));
+      }
+    });
+    vecchi.forEach(function(o){if(!nuovi.some(n=>norm(n.col)===norm(o.col)))cambi.push("Non più in etichetta: "+o.col);});
+    if(r.dataEt&&prima.data&&r.dataEt!==prima.data)cambi.unshift("Etichetta del "+dataIt(r.dataEt)+" (prima: "+dataIt(prima.data)+")");
+  }
+  p.impieghi=miei.concat(nuovi);
+  p.et=infoEt(r,file,prima||p.et);p.et.cambi=cambi;
+  if(file)conservaEtichetta(p.et.id,file,r);
+  return true;
+}
+
+/* blocco «Etichetta» in cima alla scheda (pr: "pd" scheda esistente, "np" nuova scheda) */
+function etichettaHTML(p,pr){
+  const e=p.et&&p.et.letta?p.et:null;
+  let stato;
+  if(e){
+    const letto=(e.campi||[]).join(", ")+(e.nImp?((e.campi||[]).length?", ":"")+e.nImp+(e.nImp===1?" impiego":" impieghi"):"");
+    stato='<div class="et-stato ok"><b>'+(e.data?"Etichetta del "+dataIt(e.data):"Etichetta letta")+'</b>'+
+      '<span>letta il '+dataIt(e.letta)+(e.file?' · '+esc(e.file):"")+'</span>'+(letto?'<span>Compilati: '+esc(letto)+'</span>':"")+'</div>';
+  }
+  else stato='<div class="et-stato">'+(pr==="np"?"Hai già scaricato l’etichetta? Leggila e la scheda si compila da sola, nome compreso.":"Etichetta non ancora letta: scaricala dal Ministero e leggila, la scheda si compila da sola.")+'</div>';
+  const cambi=e&&e.cambi&&e.cambi.length?'<div class="et-cambi"><b>Cosa è cambiato con questa etichetta</b><ul>'+e.cambi.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></div>':"";
+  const nome=pr==="np"?(p.nome||"prodotto fitosanitario"):p.nome;
+  return '<div class="sez et-sez"><h3>Etichetta</h3>'+stato+cambi+
+    '<div class="et-azioni">'+
+      '<a class="b-etichetta" data-et-link href="'+esc(pr==="np"?linkEtichetta(nome):linkEtichettaP(p))+'" target="_blank" rel="noopener"><svg class="ic" style="width:16px;height:16px"><use href="#ic-doc"/></svg>Etichetta ministeriale</a>'+
+      '<button class="b-et" data-et-carica>'+(e?"Leggi un’etichetta più recente":"Leggi l’etichetta scaricata")+'</button>'+
+      (e?'<button class="b-et chiaro" data-et-apri>Consulta l’etichetta</button>':"")+
+    '</div>'+
+    (e?'<p class="suggerimento">Esce un’etichetta nuova? Leggila allo stesso modo: la scheda si aggiorna e qui vedi cosa è cambiato.</p>'
+      :'<p class="suggerimento">«Etichetta ministeriale» cerca da sola l’etichetta autorizzata: di norma è il primo risultato. Scaricala, poi «Leggi…» e scegli il PDF. Controlla sempre nome e numero di registrazione.</p>')+'</div>';
+}
+
+/* --- scelta del file e lettura --- */
+let ET_DEST=null;
+function scegliEtichetta(dest){
+  ET_DEST=dest;const f=$("#et-file");if(!f)return;
+  f.value="";f.click();
+}
+async function leggiEtichettaFile(file,dest){
+  if(!/pdf$/i.test(file.type||"")&&!/\.pdf$/i.test(file.name||"")){avviso("Scegli il file PDF dell’etichetta");return;}
+  avviso("Leggo l’etichetta…");
+  let r;
+  try{r=await leggiPdf(await file.arrayBuffer());}
+  catch(e){
+    avviso(String(e&&e.message).indexOf("pdfjs")>=0?"Per leggere l’etichetta la prima volta serve la connessione":"Il file non si apre: è il PDF dell’etichetta?");
+    return;
+  }
+  if(!String(r.testo||"").replace(/\s/g,"").length){avviso("Questo PDF è una scansione, senza testo da leggere: compila la scheda a mano");return;}
+  const trovati=CAMPI_ET.filter(c=>r[c[0]]).length+(r.impieghi||[]).length;
+  if(dest.tipo==="np"){
+    if(!NP)return;
+    leggiNP();
+    if(!NP.nome&&r.nome)NP.nome=r.nome;
+    else if(r.nome&&NP.nome&&!stessoNome(r.nome,NP.nome)&&!confirm("Il nome in etichetta sembra «"+r.nome+"», non «"+NP.nome+"». Usare comunque questa etichetta?"))return;
+    CAMPI_ET.forEach(function(c){if(r[c[0]])NP[c[0]]=r[c[0]];});
+    NP.impieghi=NP.impieghi.filter(o=>impiegoPieno(o)&&o.fonte!=="etichetta").concat((r.impieghi||[]).map(o=>Object.assign({},o)));
+    if(!NP.impieghi.length)NP.impieghi=[{}];
+    NP.et=infoEt(r,file,NP.et);NP.et.r=r;NP.et.pdf=file;
+    ridisegnaNP();controllaDoppione();
+  }else{
+    const p=(DB.prodotti||[]).find(x=>x.nome===dest.nome);if(!p)return;
+    leggiProdotto();
+    if(!aggiornaDaEtichetta(p,r,file,false))return;
+    salva();ridisegnaProdotto();
+  }
+  avviso(trovati?"Etichetta letta: scheda compilata, controlla i dati":"Etichetta letta, ma non ho trovato dati da compilare");
+}
+
+/* --- consultare l'etichetta salvata --- */
+let ETV=null;
+async function apriEtichettaSalvata(rec,titolo,ritorno){
+  ETV={rec:rec,titolo:titolo,ritorno:ritorno,modo:"pagine",q:""};
+  disegnaViewer();mostraPannello($("#p-etichetta"));
+}
+function disegnaViewer(){
+  if(!ETV)return;
+  $("#p-etichetta").innerHTML=
+    '<div class="barra-p"><button class="indietro" data-etv-chiudi>‹ Scheda</button><span class="titolo-p">Etichetta</span>'+
+    '<button class="etv-modo" data-etv-modo>'+(ETV.modo==="pagine"?"Testo":"Pagine")+'</button></div>'+
+    '<div class="wrap"><div class="etv-info"><b>'+esc(ETV.titolo)+'</b>'+(ETV.rec.data?' · etichetta del '+dataIt(ETV.rec.data):"")+
+      (ETV.rec.nome?'<small>'+esc(ETV.rec.nome)+'</small>':"")+'</div>'+
+    (ETV.modo==="testo"?'<div class="campo etv-cerca"><input type="search" id="etv-q" placeholder="Cerca nel testo: agrumi, carenza, rientro…" value="'+esc(ETV.q)+'" autocomplete="off"></div>'+
+      '<div class="etv-n" id="etv-n"></div><div class="etv-testo" id="etv-testo"></div>'
+      :'<div id="etv-pagine" class="etv-pagine"><p class="suggerimento">Apro le pagine…</p></div>')+
+    '</div>';
+  if(ETV.modo==="testo")testoViewer();else pagineViewer();
+}
+async function pagineViewer(){
+  const box=$("#etv-pagine"),corrente=ETV;
+  let doc;
+  try{
+    if(!corrente.rec.blob)throw new Error("blob");
+    const lib=await pdfjs();
+    doc=await lib.getDocument({data:new Uint8Array(await corrente.rec.blob.arrayBuffer()),isEvalSupported:false}).promise;
+  }catch(e){
+    if(ETV!==corrente)return;
+    ETV.modo="testo";disegnaViewer();avviso("Pagine non disponibili ora: ecco il testo dell’etichetta");return;
+  }
+  box.innerHTML="";
+  const W=Math.max(280,box.clientWidth||340),dpr=Math.min(2,window.devicePixelRatio||1);
+  for(let n=1;n<=doc.numPages;n++){
+    if(ETV!==corrente||corrente.modo!=="pagine"||!document.body.contains(box))break;
+    const pg=await doc.getPage(n),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v1.width*dpr});
+    const c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    c.style.width=W+"px";c.className="etv-pag";c.setAttribute("aria-label","Pagina "+n);
+    box.appendChild(c);
+    await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  }
+  try{doc.destroy();}catch(e){}
+}
+function testoViewer(){
+  const box=$("#etv-testo"),n=$("#etv-n");if(!box)return;
+  const q=ETV.q.trim(),righe=String(ETV.rec.testo||"").split("\n");
+  if(!righe.join("").trim()){box.innerHTML='<p class="suggerimento">Testo non disponibile.</p>';n.textContent="";return;}
+  const re=q?new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"):null;
+  let tot=0;
+  box.innerHTML=righe.map(function(l){
+    l=l.replace(/ ¦ /g," · ");
+    if(!re)return '<p>'+esc(l)+'</p>';
+    const parti=l.split(re),trov=l.match(re)||[];tot+=trov.length;
+    return '<p'+(trov.length?' class="si"':"")+'>'+parti.map((x,i)=>esc(x)+(i<trov.length?'<mark>'+esc(trov[i])+'</mark>':"")).join("")+'</p>';
+  }).join("");
+  n.textContent=q?(tot?tot+(tot===1?" risultato":" risultati"):"Nessun risultato"):"";
+  const m=box.querySelector("mark");
+  if(m)m.scrollIntoView({block:"center"});
 }
 function registraProdotti(v){
   DB.prodotti=DB.prodotti||[];DB.aziende=DB.aziende||[];
@@ -4057,7 +4628,7 @@ function registraProdotti(v){
     if(e){
       if(p.formulato)e.formulato=p.formulato;
       // la dose proposta segue la ricetta più recente: correggere una ricetta vecchia non la cambia
-      if(p.dose&&ricettaPiuRecente(v,p.nome)){e.dose=p.dose;e.unita=p.unita||e.unita;}
+      if(p.dose&&!e.doseFissa&&ricettaPiuRecente(v,p.nome)){e.dose=p.dose;e.unita=p.unita||e.unita;}
       if(p.unita&&!e.unita)e.unita=p.unita;
     }
     else DB.prodotti.push({nome:p.nome,formulato:p.formulato||"",dose:p.dose||"",unita:p.unita||"",usi:0,note:[],categorie:[]});
@@ -4085,7 +4656,7 @@ function allineaAnagrafica(completa){
       const agg=completa||nuovi[k];
       if(!p.formulato){const f=formulatoDaNome(p.nome);if(f)p.formulato=f;}
       if(p.formulato&&(agg||!e.formulato))e.formulato=p.formulato;
-      if(p.dose&&(agg||!e.dose)){e.dose=p.dose;e.unita=p.unita||e.unita||"";}
+      if(p.dose&&!e.doseFissa&&(agg||!e.dose)){e.dose=p.dose;e.unita=p.unita||e.unita||"";}
       if(p.unita&&!e.unita)e.unita=p.unita;
     });
     aziendeDi(v).forEach(function(a){if(a&&!DB.aziende.some(x=>norm(x)===norm(a)))DB.aziende.push(a);});
@@ -4787,6 +5358,11 @@ $("#p-nuovo-prod").addEventListener("click",function(e){
   const t=e.target;if(!NP)return;
   if(t.closest("[data-np-chiudi]")){leggiNP();if(bozzaScritta()&&!confirm("Uscire senza salvare la nuova scheda?"))return;NP=null;chiudiPannelli();return;}
   if(t.closest("[data-np-salva]")){salvaNuovoProdotto();return;}
+  if(t.closest("[data-et-carica]")){leggiNP();scegliEtichetta({tipo:"np"});return;}
+  if(t.closest("[data-et-apri]")){
+    if(NP.et&&NP.et.pdf){leggiNP();apriEtichettaSalvata({blob:NP.et.pdf,nome:NP.et.pdf.name,testo:NP.et.r.testo,data:NP.et.data},NP.nome||"Nuova scheda",
+      function(){$("#p-etichetta").hidden=true;mostraPannello($("#p-nuovo-prod"));});}
+    return;}
   const es=t.closest("[data-np-esist]");
   if(es){leggiNP();if(bozzaScritta()&&!confirm("Aprire la scheda esistente? I dati scritti qui non vengono salvati."))return;NP=null;apriProdotto(es.dataset.npEsist);return;}
   const c=t.closest("[data-np-cat]");
@@ -4806,6 +5382,23 @@ $("#p-prodotto").addEventListener("click",function(e){
   if(t.closest("[data-pd-chiudi]")){leggiProdotto();if(p&&p.impieghi&&p.impieghi.some(o=>!impiegoPieno(o))){p.impieghi=p.impieghi.filter(impiegoPieno);salva();}
     chiudiPannelli();disegnaProdotti();return;}
   if(!p)return;
+  if(t.closest("[data-et-carica]")){leggiProdotto();scegliEtichetta({tipo:"pd",nome:p.nome});return;}
+  if(t.closest("[data-et-apri]")){
+    leggiProdotto();const nome=p.nome,sc=$("#p-prodotto").scrollTop;
+    etLeggi(p.et&&p.et.id).then(function(rec){
+      if(!rec){avviso("L’etichetta non è salvata su questo telefono: scaricala e leggila qui");return;}
+      apriEtichettaSalvata(rec,nome,function(){apriProdotto(nome);$("#p-prodotto").scrollTop=sc;});
+    }).catch(function(){avviso("L’etichetta non è salvata su questo telefono: scaricala e leggila qui");});
+    return;}
+  const dk=t.closest("[data-pd-dose]");
+  if(dk){
+    leggiProdotto();const u=usiProdotti()[norm(p.nome)]||{dosi:{}},d=(u.dosi||{})[dk.dataset.pdDose];if(!d)return;
+    p.dose=d.dose;p.unita=d.unita||"";p.doseRif=riferimentoDose(d.v);p.doseFissa=true;
+    salva();ridisegnaProdotto();avviso("Dose predefinita: "+(d.dose+" "+(d.unita||"")).trim()+(p.doseRif?" "+p.doseRif:""));return;}
+  if(t.closest("[data-pd-dose-segui]")){
+    leggiProdotto();const u=usiProdotti()[norm(p.nome)]||{};
+    p.doseFissa=false;p.doseRif="";if(u.ult){p.dose=u.ult.dose;p.unita=u.ult.unita||"";}
+    salva();ridisegnaProdotto();avviso("La dose predefinita segue l’ultima ricetta");return;}
   if(t.closest("[data-pd-imp-agg]")){leggiProdotto();p.impieghi=p.impieghi||[];p.impieghi.push({});salva();ridisegnaProdotto();
     const l=$$('#p-prodotto [data-ik="col"]'),u=l[l.length-1];if(u)u.focus();return;}
   const ix=t.closest("[data-pd-imp-x]");
@@ -4834,11 +5427,34 @@ $("#p-prodotto").addEventListener("click",function(e){
     RITORNO=function(){apriProdotto(nome);$("#p-prodotto").scrollTop=sc;};
   }
 });
-$("#p-prodotto").addEventListener("change",function(e){if(e.target.closest("[data-pd],[data-pd-imp]"))leggiProdotto();});
+$("#p-prodotto").addEventListener("change",function(e){
+  if(!e.target.closest("[data-pd],[data-pd-imp]"))return;
+  leggiProdotto();
+  if(e.target.closest(".ds-man")){
+    const p=(DB.prodotti||[]).find(x=>x.nome===PD),scritta=!!(p&&p.doseFissa);
+    $$("#p-prodotto .dose-sc").forEach(function(b){b.classList.remove("on");b.setAttribute("aria-pressed","false");});
+    const m=$("#p-prodotto .ds-man");if(m)m.classList.toggle("on",scritta);
+    const st=$("#p-prodotto .ds-stato span");if(st&&scritta)st.textContent="Predefinita: "+(p.dose+" "+(p.unita||"")).trim()+" · scritta da te, non cambia con le ricette nuove.";
+  }
+});
 $("#p-prodotto").addEventListener("blur",function(e){
   if(e.target.closest("[data-pd],[data-pd-nota],[data-pd-auto],[data-pd-imp]"))leggiProdotto();
 },true);
 
+/* --- ETICHETTA: file scelto e consultazione --- */
+$("#et-file").addEventListener("change",function(){
+  const f=this.files&&this.files[0],d=ET_DEST;ET_DEST=null;
+  if(f&&d)leggiEtichettaFile(f,d);
+});
+$("#p-etichetta").addEventListener("click",function(e){
+  const t=e.target;if(!ETV)return;
+  if(t.closest("[data-etv-chiudi]")){const f=ETV.ritorno;ETV=null;$("#p-etichetta").innerHTML="";if(f)f();else chiudiPannelli();return;}
+  if(t.closest("[data-etv-modo]")){ETV.modo=ETV.modo==="pagine"?"testo":"pagine";disegnaViewer();return;}
+});
+$("#p-etichetta").addEventListener("input",function(e){
+  if(e.target.id!=="etv-q"||!ETV)return;
+  ETV.q=e.target.value;clearTimeout(testoViewer._t);testoViewer._t=setTimeout(testoViewer,180);
+});
 /* --- RICETTA --- */
 function confermaDose(el){
   const prod=R.prodotti[+el.dataset.i];
