@@ -1,9 +1,34 @@
-Banca dati del Ministero - lettura del 11/12/2026 19:22 UTC
+Banca dati del Ministero - lettura del 11/12/2026 21:00 UTC - tempo massimo 220 minuti
 certificato: C=IT, ST=Roma, O=Ministero della Salute, CN=www.fitosanitari.salute.gov.it | emesso da: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | AIA: http://crt.sectigo.com/TelecomItaliaTrustTechnologiesRSAOVSSLCA2.crt
 certificato: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: http://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.p7c
 certificato: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: nessuno
 certificati intermedi aggiunti: 2
-  tentativo 1 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
-  tentativo 2 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
-  tentativo 3 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
-  tentativo 4 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
+intestazione: ['NUMERO REGISTRAZ.', 'PRODOTTO', 'IMPRESA', 'DATA REGISTRAZ.', 'SCADENZA AUTORIZZ.(*)', "ATTIVITA'", 'FORM.', 'SOSTANZE ATTIVE', 'CONTENUTO per 100 g. di prodotto', 'IP', 'PFnPO', 'PFnPE', 'STATO AMMIN.', 'MOTIVO DELLA REVOCA', 'DATA DECRETO REVOCA', 'DATA DECORRENZA REVOCA', 'DATA SMALTIMENTO SCORTE', 'ETICHETTA (Reg. (CE) n.1272/2008)']
+prima pagina: 100 righe
+righe per pagina: 100
+  lette 1100 righe, 6 minuti
+  lette 2100 righe, 12 minuti
+  lette 3100 righe, 18 minuti
+  lette 4100 righe, 23 minuti
+  lette 5100 righe, 29 minuti
+  lette 6100 righe, 34 minuti
+  lette 7100 righe, 39 minuti
+  lette 8100 righe, 44 minuti
+  lette 9100 righe, 48 minuti
+  lette 10100 righe, 53 minuti
+  lette 11100 righe, 58 minuti
+  lette 12100 righe, 63 minuti
+  lette 13100 righe, 67 minuti
+  lette 14100 righe, 71 minuti
+  lette 15100 righe, 74 minuti
+  lette 16100 righe, 77 minuti
+  lette 17100 righe, 78 minuti
+righe lette: 17763 - prodotti tenuti: 5506 - 180 richieste, 4782 secondi
+salvati: 5506 prodotti (autorizzati e revocati/scaduti dal 2020-01-01)
+con collegamento all'etichetta: 5452
+stati: {"Ri-registrato": 1040, "Autorizzato": 1143, "Revocato": 1504, "Autorizzato con procedura zonale": 531, "Rinnovato Art. 43 Reg. 1107/2009": 211, "Scaduto": 282, "Ri-registrato (Air 1 Fase 1)": 13, "Autorizzato in regime di Riconoscimento Reciproco": 281, "Sospeso": 3, "Autorizzato Art. 34 Reg. 1107/2009": 118, "Autorizzato Art. 10 D.P.R. 290/2001": 375, "Autorizzato in deroga (art. 53 Reg. 1107/2009)": 5}
+novità di oggi: 0
+esempi:
+   {"reg": "019473", "nome": "TOPGUN PLUS", "impresa": "SHARDA CROPCHEM ESPANA S.L.", "dataReg": "2026-11-26", "scadenza": "2029-01-31", "attivita": "INSETTICIDA", "form": "GR", "sostanze": "LAMBDA-CYHALOTHRIN", "contenuto": "0.4 g", "stato": "Autorizzato Art. 10 D.P.R. 290/2001", "motivo": "", "decreto": "", "decorrenza": "", "smaltimento": "", "etData": "2026-11-26", "etUrl": "https://www.fitosanitari.salute.gov.it/fitosanitariws_new/EtichettaServlet?id=47532", "pfnpo": "NO", "pfnpe": "NO", "ip": "NO"}
+   {"reg": "019483", "nome": "SALIBRO 26 TER", "impresa": "CORTEVA AGRISCIENCE ITALIA S.R.L.", "dataReg": "2026-11-26", "scadenza": "2027-03-25", "attivita": "NEMATOCIDA", "form": "SC", "sostanze": "FLUAZAINDOLIZINE", "contenuto": "41.15 %", "stato": "Autorizzato in deroga (art. 53 Reg. 1107/2009)", "motivo": "", "decreto": "", "decorrenza": "", "smaltimento": "", "etData": "2026-11-18", "etUrl": "https://www.fitosanitari.salute.gov.it/fitosanitariws_new/EtichettaServlet?id=47533", "pfnpo": "NO", "pfnpe": "NO", "ip": "NO"}
+   {"reg": "019484", "nome": "PENCONEX 10 EC", "impresa": "SHARDA CROPCHEM ESPANA S.L.", "dataReg": "2026-11-26", "scadenza": "2029-02-15", "attivita": "FUNGICIDA", "form": "EC", "sostanze": "PENCONAZOLE", "contenuto": "10.1 g", "stato": "Autorizzato Art. 10 D.P.R. 290/2001", "motivo": "", "decreto": "", "decorrenza": "", "smaltimento": "", "etData": "2026-11-26", "etUrl": "https://www.fitosanitari.salute.gov.it/fitosanitariws_new/EtichettaServlet?id=47530", "pfnpo": "NO", "pfnpe": "NO", "ip": "NO"}
