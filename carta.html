@@ -1261,6 +1261,24 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 .et-dubbi span{display:block;margin:4px 0 8px;color:var(--inchiostro-2)}
 .et-dubbi .mini{width:auto}
 .et-ok{font-size:12.5px;color:var(--oliva);font-weight:600;margin:-4px 0 10px}
+/* ============ v8.6 — BANCA DATI DEL MINISTERO ============ */
+.min-box{border:1px solid rgba(74,93,58,.4);background:rgba(74,93,58,.06);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:10px}
+.min-box b{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--oliva);margin-bottom:3px}
+.min-box span{display:block}
+.min-box span i{font-style:normal;font-weight:600}
+.min-box .rev{color:var(--sanguigna);font-weight:600;margin-top:3px}
+.min-box .agg{color:var(--ocra);font-size:12.5px;margin-top:4px}
+.min-box.revocato{border-color:rgba(140,29,47,.45);background:rgba(140,29,47,.06)}
+.min-box.revocato b{color:var(--sanguigna)}
+.min-box.nuova,.min-box.dubbio{border-color:rgba(169,118,27,.55);background:rgba(169,118,27,.09)}
+.min-box.nuova b,.min-box.dubbio b{color:var(--ocra)}
+.min-sugg{border:1px solid var(--riga);border-radius:12px;background:var(--carta-2);margin:-4px 0 14px;overflow:hidden}
+.min-sugg b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--oliva);padding:8px 12px 4px}
+.min-sugg button{display:block;width:100%;text-align:left;padding:8px 12px;border-top:1px solid var(--riga)}
+.min-sugg button span{display:block;font-weight:600;font-size:14px}
+.min-sugg button small{display:block;font-size:11.5px;color:var(--inchiostro-2)}
+.min-sugg button small i{color:var(--sanguigna);font-style:normal}
+.cc-nuova{color:var(--ocra)}
 </style>
 </head>
 <body>
@@ -2411,7 +2429,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.5 — 11/12/2026";
+const VERSIONE_APP="v8.6 — 11/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3876,7 +3894,8 @@ function cardProdotto(p,u){
     '<span class="cc-nome">'+esc(p.nome)+'</span>'+
     (p.sa?'<span class="cc-sa">'+esc(p.sa)+'</span>':"")+dose+
     (note.length?'<span class="cc-nota">'+esc(note[0])+(note.length>1?' (+'+(note.length-1)+')':"")+'</span>':"")+
-    (scadutoProd(p)?'<span class="cc-scad">Validit\u00e0 superata il '+dataIt(p.scadenza)+'</span>':"")+
+    (p.min&&p.min.reg&&!validoMin(p.min.stato)?'<span class="cc-scad">'+esc(p.min.stato)+'</span>':scadutoProd(p)?'<span class="cc-scad">Validit\u00e0 superata il '+dataIt(p.scadenza)+'</span>':"")+
+    (etichettaNuova(p)?'<span class="cc-scad cc-nuova">Etichetta nuova del '+dataIt(p.min.etData)+'</span>':"")+
     '<span class="cc-uso">'+(u&&u.n?u.n+(u.n===1?" ricetta":" ricette")+(u.ultV&&u.ultV.data?' · ultima '+dataIt(u.ultV.data):""):"mai usato in ricetta")+'</span></button>';
 }
 function intestazioneSez(t,n,col){
@@ -4008,7 +4027,7 @@ function leggiProdotto(){
 const CAMPI_FITO=["sa","formulato","dose","unita","categoriaAltro","reg","titolare","scadenza","urlEtichetta","moa","rientro","pericolo"];
 function scadutoProd(p){return !!(p&&p.scadenza&&p.scadenza<oggiISO());}
 function urlSicuro(u){u=String(u||"").trim();return /^https?:\/\/\S+$/i.test(u)?u:"";}
-function linkEtichettaP(p){return urlSicuro(p.urlEtichetta)||linkEtichetta(p.nome);}
+function linkEtichettaP(p){return urlSicuro(p.urlEtichetta)||(p.min&&urlSicuro(p.min.etUrl))||linkEtichetta(p.nome);}
 function impiegoPieno(o){return Object.keys(o||{}).some(k=>String(o[k]||"").trim());}
 function selUnita(attr,val){
   const u=UNITA().slice();if(val&&u.indexOf(val)<0)u.push(val);
@@ -4079,7 +4098,7 @@ function disegnaNuovoProdotto(){
   '<div class="wrap">'+etichettaHTML(p,"np")+
   '<div class="sez"><h3>Prodotto</h3>'+
     '<div class="campo"><label for="np-nome">Nome commerciale</label><input type="text" id="np-nome" value="'+esc(p.nome)+'" placeholder="come scritto in etichetta" autocomplete="off"></div>'+
-    '<div id="np-dup"></div>'+
+    '<div id="np-dup"></div><div id="np-min"></div>'+
     '<div class="campo"><label for="np-sa">Sostanza attiva / composizione</label><input type="text" id="np-sa" data-pd="sa" value="'+esc(p.sa)+'" placeholder="sostanza e percentuale, dall’etichetta"></div>'+
     '<div class="due"><div class="campo"><label for="np-form">Formulato</label><input type="text" id="np-form" data-pd="formulato" list="np-l-form" value="'+esc(p.formulato)+'" placeholder="WG, SL…"></div>'+
     '<div class="campo"><label for="np-dose">Dose proposta</label><div style="display:flex;gap:6px"><input type="text" id="np-dose" inputmode="decimal" data-pd="dose" value="'+esc(p.dose)+'" style="flex:1;min-width:0">'+
@@ -4137,7 +4156,7 @@ function salvaNuovoProdotto(){
     if(NP.et&&NP.et.r){p.et=infoEt(NP.et.r,NP.et.pdf,null);p.et.cambi=[];conservaEtichetta(p.et.id,NP.et.pdf,NP.et.r);}
     DB.prodotti.push(p);
   }
-  salva();NP=null;chiudiPannelli();disegnaProdotti();apriProdotto(p.nome);avviso("Scheda salvata nella Banca Dati");
+  allineaMinistero();salva();NP=null;chiudiPannelli();disegnaProdotti();apriProdotto(p.nome);avviso("Scheda salvata nella Banca Dati");
 }
 /* ============================================================
    9ter. v8.4 — ETICHETTA: lettura del PDF e compilazione automatica
@@ -4442,8 +4461,8 @@ async function leggiPdf(buf){
 function etDb(){
   return new Promise(function(ok,ko){
     if(!window.indexedDB){ko(new Error("idb"));return;}
-    const r=indexedDB.open("quaderno-etichette",1);
-    r.onupgradeneeded=function(){r.result.createObjectStore("pdf");};
+    const r=indexedDB.open("quaderno-etichette",2);
+    r.onupgradeneeded=function(){const d=r.result;if(!d.objectStoreNames.contains("pdf"))d.createObjectStore("pdf");if(!d.objectStoreNames.contains("min"))d.createObjectStore("min");};
     r.onsuccess=function(){ok(r.result);};r.onerror=function(){ko(r.error);};
   });
 }
@@ -4536,14 +4555,15 @@ function etichettaHTML(p,pr){
       (pr==="pd"?'<button class="mini" data-et-ok>Ho controllato: i dati sono giusti</button>':"")+'</div>';
   const cambi=e&&e.cambi&&e.cambi.length?'<div class="et-cambi"><b>Cosa è cambiato con questa etichetta</b><ul>'+e.cambi.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></div>':"";
   const nome=pr==="np"?(p.nome||"prodotto fitosanitario"):p.nome;
-  return '<div class="sez et-sez"><h3>Etichetta</h3>'+stato+cambi+ctrl+
+  return '<div class="sez et-sez"><h3>Etichetta</h3>'+stato+(pr==="pd"?ministeroHTML(p):"")+cambi+ctrl+
     '<div class="et-azioni">'+
       '<a class="b-etichetta" data-et-link href="'+esc(pr==="np"?linkEtichetta(nome):linkEtichettaP(p))+'" target="_blank" rel="noopener"><svg class="ic" style="width:16px;height:16px"><use href="#ic-doc"/></svg>Etichetta ministeriale</a>'+
       '<button class="b-et" data-et-carica>'+(e?"Leggi un’etichetta più recente":"Leggi l’etichetta scaricata")+'</button>'+
       (e?'<button class="b-et chiaro" data-et-apri>Consulta l’etichetta</button>':"")+
     '</div>'+
     (e?'<p class="suggerimento">Esce un’etichetta nuova? Leggila allo stesso modo: la scheda si aggiorna e qui vedi cosa è cambiato.</p>'
-      :'<p class="suggerimento">«Etichetta ministeriale» cerca da sola l’etichetta autorizzata: di norma è il primo risultato. Scaricala, poi «Leggi…» e scegli il PDF. Controlla sempre nome e numero di registrazione.</p>')+'</div>';
+      :'<p class="suggerimento">'+(pr==="pd"&&p.min&&p.min.etUrl?"«Etichetta ministeriale» apre direttamente il PDF autorizzato dal Ministero.":"«Etichetta ministeriale» cerca da sola l’etichetta autorizzata: di norma è il primo risultato.")+
+        ' Scaricala, poi «Leggi…» e scegli il PDF. Controlla sempre nome e numero di registrazione.</p>')+'</div>';
 }
 
 /* --- scelta del file e lettura --- */
@@ -4719,7 +4739,15 @@ function controlliRicetta(v){
     const p=prodottoNoto(pr.nome);if(!p)return;
     const k=norm(p.nome);if(viste[k])return;viste[k]=1;
     const auto=p.et&&p.et.letta&&!p.et.controllata?" (dati letti in automatico, non ancora controllati)":"";
-    if(p.scadenza&&v.data&&v.data>p.scadenza)out.push({g:true,t:p.nome+": autorizzazione scaduta il "+dataIt(p.scadenza)+". Verifica nella banca dati del Ministero se si può ancora impiegare."});
+    const revocato=!!(p.min&&p.min.reg&&!validoMin(p.min.stato));
+    if(revocato){
+      const fine=p.min.smaltimento||"";
+      out.push({g:true,t:p.nome+": «"+p.min.stato+"» nella banca dati del Ministero"+(p.min.decorrenza?" dal "+dataIt(p.min.decorrenza):"")+
+        (fine?"; smaltimento scorte fino al "+dataIt(fine)+(v.data&&v.data>fine?", data superata":""):"")+"."});
+    }
+    if(etichettaNuova(p))out.push({t:p.nome+": il Ministero ha un’etichetta più recente (del "+dataIt(p.min.etData)+") di quella letta: leggila per aggiornare dosi e carenze."});
+    if(revocato){/* già segnalato sopra, con le date del Ministero */}
+    else if(p.scadenza&&v.data&&v.data>p.scadenza)out.push({g:true,t:p.nome+": autorizzazione scaduta il "+dataIt(p.scadenza)+". Verifica nella banca dati del Ministero se si può ancora impiegare."});
     else if(p.scadenza&&v.data){const gg=(new Date(p.scadenza)-new Date(v.data))/864e5;if(gg>=0&&gg<=30)out.push({t:p.nome+": l’autorizzazione scade il "+dataIt(p.scadenza)+"."});}
     const conImp=(p.impieghi||[]).some(o=>o.col&&String(o.col).trim());
     if(!conImp)return;
@@ -4779,6 +4807,149 @@ function dubbiEtichetta(r){
     if(m.length)d.push(o.col+": "+(m.length===1?"manca ":"mancano ")+m.join(", "));
   });
   return d;
+}
+/* ============================================================
+   9quinquies. v8.6 — BANCA DATI DEL MINISTERO
+   Ogni giorno una procedura su GitHub legge la banca dati ufficiale dei prodotti
+   fitosanitari e salva ministero/prodotti.json accanto all'app. Qui la si usa per
+   tenere allineate le schede: stato dell'autorizzazione, scadenza, revoche,
+   data e collegamento diretto dell'ultima etichetta autorizzata.
+   ============================================================ */
+let MIN=null,MIN_T=0,MIN_P=null;
+function validoMin(stato){return !/revocat|scadut|decadut|sospes|annullat/i.test(String(stato||""));}
+function regNum(r){const s=String(r==null?"":r).replace(/\D/g,"");return s?String(+s):"";}
+function costruisciMin(j){
+  if(!j||!Array.isArray(j.p)||!Array.isArray(j.campi))return null;
+  const perReg={},perNome={};
+  j.p.forEach(function(x){
+    const r={};j.campi.forEach(function(k,i){r[k]=x[i]==null?"":x[i];});
+    const k=regNum(r.reg);if(!k)return;
+    perReg[k]=r;
+    const n=norm(r.nome);(perNome[n]=perNome[n]||[]).push(r);
+  });
+  return {agg:j.aggiornato||"",n:j.p.length,perReg:perReg,perNome:perNome};
+}
+function idbMin(op,val){
+  return etDb().then(db=>new Promise(function(ok,ko){
+    const tx=db.transaction("min",op==="scrivi"?"readwrite":"readonly"),st=tx.objectStore("min");
+    const q=op==="scrivi"?st.put(val,"prodotti"):st.get("prodotti");
+    q.onsuccess=function(){ok(q.result||null);};q.onerror=function(){ko(q.error);};
+  }));
+}
+/* scarica i dati del giorno; senza rete usa l'ultima copia salvata sul telefono */
+function caricaMinistero(forza){
+  if(MIN_P)return MIN_P;
+  if(MIN&&!forza&&Date.now()-MIN_T<6*3600e3)return Promise.resolve(MIN);
+  MIN_P=fetch("ministero/prodotti.json",{cache:"no-cache"})
+    .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
+    .then(function(j){const m=costruisciMin(j);if(!m)throw new Error("formato");idbMin("scrivi",j).catch(function(){});return m;})
+    .catch(function(){return idbMin("leggi").then(costruisciMin).catch(function(){return null;});})
+    .then(function(m){MIN_P=null;if(m){MIN=m;MIN_T=Date.now();allineaMinistero();}return MIN;});
+  return MIN_P;
+}
+/* il prodotto della banca dati: per numero di registrazione, altrimenti per nome se non ci sono dubbi */
+function recMin(p){
+  if(!MIN||!p)return {r:null};
+  const k=regNum(p.reg);
+  if(k)return {r:MIN.perReg[k]||null,per:"reg"};
+  const l=MIN.perNome[norm(p.nome)]||[];
+  const v=l.filter(x=>validoMin(x.stato)),c=v.length?v:l;
+  if(c.length===1)return {r:c[0],per:"nome"};
+  return {r:null,ambigui:c.length>1?c.map(x=>regNum(x.reg)):null};
+}
+function sostanzeMin(r){
+  const s=String(r.sostanze||"").trim(),c=String(r.contenuto||"").trim();
+  return c?s+" ("+c+" per 100 g di prodotto)":s;
+}
+/* allinea le schede ai dati ufficiali: compila ciò che manca e aggiorna stato, scadenza ed etichetta */
+function allineaMinistero(){
+  if(!MIN)return;
+  let cambiato=false;
+  (DB.prodotti||[]).forEach(function(p){
+    const m=recMin(p),r=m.r;
+    if(!r){
+      const amb=m.ambigui?m.ambigui.join(","):"";
+      if(p.min&&(p.min.reg||p.min.amb!==amb)){p.min={amb:amb,agg:MIN.agg};cambiato=true;}
+      else if(!p.min&&amb){p.min={amb:amb,agg:MIN.agg};cambiato=true;}
+      return;
+    }
+    const prima=p.min||{},cambi=[];
+    if(!p.reg){p.reg=regNum(r.reg);cambi.push("n. registrazione "+p.reg);}
+    if(!p.titolare&&r.impresa){p.titolare=r.impresa;cambi.push("impresa titolare");}
+    if(!p.formulato&&r.form){p.formulato=r.form;cambi.push("formulato");}
+    if(!p.sa&&r.sostanze){p.sa=sostanzeMin(r);cambi.push("sostanze attive");}
+    if(r.scadenza&&p.scadenza!==r.scadenza){
+      if(p.scadenza)cambi.push("autorizzato fino al "+dataIt(r.scadenza)+" (prima "+dataIt(p.scadenza)+")");
+      p.scadenza=r.scadenza;
+    }
+    if(prima.stato&&prima.stato!==r.stato)cambi.push("stato: "+r.stato);
+    if(prima.etData&&r.etData&&prima.etData!==r.etData)cambi.push("nuova etichetta del "+dataIt(r.etData));
+    const nuovo={reg:regNum(r.reg),nome:r.nome,stato:r.stato,scad:r.scadenza,etData:r.etData,etUrl:r.etUrl,
+      motivo:r.motivo,decorrenza:r.decorrenza,smaltimento:r.smaltimento,impresa:r.impresa,per:m.per,agg:MIN.agg,
+      cambi:cambi.length?cambi:(prima.cambi||[]),cambiData:cambi.length?oggiISO():(prima.cambiData||"")};
+    if(JSON.stringify(nuovo)!==JSON.stringify(prima)){p.min=nuovo;cambiato=true;}
+  });
+  if(cambiato){
+    salva();
+    if(!$("#p-prodotto").hidden&&PD&&!(document.activeElement||document.body).closest("#p-prodotto input,#p-prodotto textarea,#p-prodotto select"))ridisegnaProdotto();
+    if(sezione==="prodotti"&&$("#p-prodotto").hidden&&$("#p-nuovo-prod").hidden)disegnaProdotti();
+  }
+}
+/* l'etichetta del Ministero è più recente di quella letta? */
+function etichettaNuova(p){
+  return !!(p&&p.min&&p.min.etData&&p.et&&p.et.data&&p.min.etData>p.et.data);
+}
+/* riquadro «Ministero» nella scheda */
+function ministeroHTML(p){
+  if(!MIN&&!(p.min&&p.min.agg))return "";
+  const m=p.min||{};
+  const agg=m.agg?dataIt(String(m.agg).slice(0,10)):(MIN?dataIt(String(MIN.agg).slice(0,10)):"");
+  if(!m.reg){
+    if(m.amb)return '<div class="min-box dubbio"><b>Banca dati del Ministero</b>Più prodotti con questo nome (n. '+esc(m.amb.split(",").join(", n. "))+'): scrivi il numero di registrazione nella scheda.</div>';
+    if(p.reg)return '<div class="min-box dubbio"><b>Banca dati del Ministero</b>Il n. '+esc(p.reg)+' non risulta fra i prodotti autorizzati o revocati di recente: controlla il numero.</div>';
+    return "";
+  }
+  const ok=validoMin(m.stato);
+  let h='<div class="min-box'+(ok?"":" revocato")+'"><b>Banca dati del Ministero · '+esc(agg)+'</b>'+
+    '<span>'+esc(m.nome)+' · n. '+esc(m.reg)+' · <i>'+esc(m.stato||"stato non indicato")+'</i></span>'+
+    (m.scad?'<span>Autorizzato fino al '+dataIt(m.scad)+'</span>':"")+
+    (m.etData?'<span>Ultima etichetta autorizzata: '+dataIt(m.etData)+'</span>':"");
+  if(!ok)h+='<span class="rev">'+esc([m.motivo,m.decorrenza?"revoca dal "+dataIt(m.decorrenza):"",m.smaltimento?"smaltimento scorte fino al "+dataIt(m.smaltimento):""].filter(Boolean).join(" · ")||"Non più autorizzato")+'</span>';
+  if(m.cambi&&m.cambi.length&&m.cambiData)h+='<span class="agg">Aggiornato il '+dataIt(m.cambiData)+': '+esc(m.cambi.join("; "))+'</span>';
+  h+='</div>';
+  if(etichettaNuova(p))h+='<div class="min-box nuova"><b>Etichetta più recente</b>Il Ministero ha autorizzato l’etichetta del '+dataIt(m.etData)+
+    ', la scheda è compilata con quella del '+dataIt(p.et.data)+'. Scaricala con «Etichetta ministeriale» e leggila: dosi, carenze e impieghi si aggiornano.</div>';
+  return h;
+}
+/* nuova scheda: mentre scrivi il nome, i prodotti della banca dati */
+function suggerimentiMin(q){
+  if(!MIN)return [];
+  const n=norm(q);if(n.length<2)return [];
+  const out=[];
+  Object.keys(MIN.perNome).forEach(function(k){
+    if(k.indexOf(n)<0)return;
+    MIN.perNome[k].forEach(function(r){out.push({r:r,inizio:k.indexOf(n)===0,ok:validoMin(r.stato)});});
+  });
+  out.sort((a,b)=>(b.ok-a.ok)||(b.inizio-a.inizio)||a.r.nome.localeCompare(b.r.nome));
+  return out.slice(0,6).map(x=>x.r);
+}
+function disegnaSuggMin(){
+  const box=$("#np-min"),i=$("#np-nome");if(!box||!i)return;
+  const l=suggerimentiMin(i.value);
+  box.innerHTML=l.length?'<div class="min-sugg"><b>Dalla banca dati del Ministero</b>'+l.map(r=>'<button data-np-min="'+esc(regNum(r.reg))+'">'+
+    '<span>'+esc(r.nome)+'</span><small>n. '+esc(regNum(r.reg))+' · '+esc(r.impresa)+(validoMin(r.stato)?"":" · <i>"+esc(r.stato)+"</i>")+'</small></button>').join("")+'</div>':"";
+}
+function scegliMin(reg){
+  const r=MIN&&MIN.perReg[reg];if(!r||!NP)return;
+  leggiNP();
+  NP.nome=r.nome;NP.reg=regNum(r.reg);
+  if(r.impresa)NP.titolare=r.impresa;
+  if(r.scadenza)NP.scadenza=r.scadenza;
+  if(r.form&&!NP.formulato)NP.formulato=r.form;
+  if(r.sostanze&&!NP.sa)NP.sa=sostanzeMin(r);
+  ridisegnaNP();controllaDoppione();
+  const lk=$("#p-nuovo-prod [data-et-link]");if(lk&&r.etUrl)lk.href=r.etUrl;
+  avviso("Dati ufficiali inseriti: ora scarica e leggi l’etichetta");
 }
 function registraProdotti(v){
   DB.prodotti=DB.prodotti||[];DB.aziende=DB.aziende||[];
@@ -5519,6 +5690,7 @@ $("#p-nuovo-prod").addEventListener("click",function(e){
   const t=e.target;if(!NP)return;
   if(t.closest("[data-np-chiudi]")){leggiNP();if(bozzaScritta()&&!confirm("Uscire senza salvare la nuova scheda?"))return;NP=null;chiudiPannelli();return;}
   if(t.closest("[data-np-salva]")){salvaNuovoProdotto();return;}
+  const mn=t.closest("[data-np-min]");if(mn){scegliMin(mn.dataset.npMin);return;}
   if(t.closest("[data-et-carica]")){leggiNP();scegliEtichetta({tipo:"np"});return;}
   if(t.closest("[data-et-apri]")){
     if(NP.et&&NP.et.pdf){leggiNP();apriEtichettaSalvata({blob:NP.et.pdf,nome:NP.et.pdf.name,testo:NP.et.r.testo,data:NP.et.data},NP.nome||"Nuova scheda",
@@ -5535,7 +5707,7 @@ $("#p-nuovo-prod").addEventListener("click",function(e){
   if(t.closest("[data-np-nota-agg]")){leggiNP();NP.note.push("");ridisegnaNP("[data-pd-nota]");return;}
   const nx=t.closest("[data-np-nota-x]");if(nx){leggiNP();NP.note.splice(+nx.dataset.npNotaX,1);if(!NP.note.length)NP.note.push("");ridisegnaNP();return;}
 });
-$("#p-nuovo-prod").addEventListener("input",function(e){if(e.target.id==="np-nome")controllaDoppione();});
+$("#p-nuovo-prod").addEventListener("input",function(e){if(e.target.id==="np-nome"){controllaDoppione();disegnaSuggMin();}});
 /* --- SCHEDA PRODOTTO --- */
 function ridisegnaProdotto(){const pp=$("#p-prodotto"),sc=pp.scrollTop;apriProdotto(PD);pp.scrollTop=sc;}
 $("#p-prodotto").addEventListener("click",function(e){
@@ -6543,7 +6715,9 @@ window.addEventListener("orientationchange",function(){setTimeout(function(){if(
     Archivio.scrivi(DB);
     disegnaColture();
     vaiA("home");
+    setTimeout(function(){caricaMinistero();},800);
   });
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&DB&&DB.voci)caricaMinistero();});
 })();
 </script>
 </body>

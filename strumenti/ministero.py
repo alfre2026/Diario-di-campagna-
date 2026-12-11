@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Banca dati dei prodotti fitosanitari del Ministero della Salute -> ministero/prodotti.json
+
+Gira ogni giorno su GitHub (procedura «Banca dati del Ministero») e salva, accanto all'app,
+i dati ufficiali che il Quaderno usa per i controlli: stato dell'autorizzazione, scadenza,
+revoche, data e collegamento dell'ultima etichetta autorizzata.
+Solo lettura delle pagine pubbliche, una richiesta al secondo.
+"""
+import datetime, html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+from html.parser import HTMLParser
+
+BASE = "https://www.fitosanitari.salute.gov.it/fitosanitariws_new/"
+LISTA = BASE + "FitosanitariServlet?ACTION=cercaSostanza&FROM={a}&TO={b}&PROVENIENZA=LISTA"
+UA = "Mozilla/5.0 (compatible; QuadernoBot/1.0; +https://github.com/alfre2026/Diario-di-campagna-)"
+CARTELLA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ministero")
+PAUSA = 1.0
+DAL = "2020-01-01"          # revocati e scaduti: si tengono quelli con date da qui in poi
+diag = []                   # diagnosi leggibile, salvata in ministero/diagnosi.txt
+richieste = 0
+
+
+def log(*a):
+    s = " ".join(str(x) for x in a)
+    print(s, flush=True)
+    diag.append(s)
+
+
+def scarica(url, tentativi=4):
+    global richieste
+    for t in range(tentativi):
+        try:
+            richieste += 1
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "it-IT,it;q=0.9"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                dati = r.read()
+                cs = r.headers.get_content_charset() or ""
+            for enc in [cs, "utf-8", "cp1252", "latin-1"]:
+                if not enc:
+                    continue
+                try:
+                    return dati.decode(enc)
+                except (UnicodeDecodeError, LookupError):
+                    pass
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            log("  tentativo", t + 1, "fallito:", url, "-", e)
+            time.sleep(5 * (t + 1))
+    raise RuntimeError("impossibile scaricare " + url)
+
+
+class Tabelle(HTMLParser):
+    """Tutte le tabelle della pagina: righe di celle con testo e collegamenti."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tabelle, self.pila, self.riga, self.cella = [], [], None, None
+
+    def chiudi_cella(self):
+        if self.cella is not None and self.riga is not None:
+            self.cella["t"] = re.sub(r"\s+", " ", self.cella["t"]).strip()
+            self.riga.append(self.cella)
+        self.cella = None
+
+    def chiudi_riga(self):
+        self.chiudi_cella()
+        if self.riga is not None and self.pila:
+            self.pila[-1].append(self.riga)
+        self.riga = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "table":
+            self.chiudi_riga()
+            self.pila.append([])
+        elif tag == "tr" and self.pila:
+            self.chiudi_riga()
+            self.riga = []
+        elif tag in ("td", "th") and self.pila:
+            if self.riga is None:
+                self.riga = []
+            self.chiudi_cella()
+            self.cella = {"t": "", "h": []}
+        elif tag == "a" and self.cella is not None and a.get("href"):
+            self.cella["h"].append(a["href"])
+        elif tag == "br" and self.cella is not None:
+            self.cella["t"] += " "
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            self.chiudi_cella()
+        elif tag == "tr":
+            self.chiudi_riga()
+        elif tag == "table" and self.pila:
+            self.chiudi_riga()
+            self.tabelle.append(self.pila.pop())
+
+    def handle_data(self, d):
+        if self.cella is not None:
+            self.cella["t"] += d
+
+
+COLONNE = [  # chiave, parola dell'intestazione
+    ("reg", "NUMERO REGISTRAZ"), ("nome", "PRODOTTO"), ("impresa", "IMPRESA"), ("dataReg", "DATA REGISTRAZ"),
+    ("scadenza", "SCADENZA AUTORIZZ"), ("attivita", "ATTIVITA"), ("form", "FORM"), ("sostanze", "SOSTANZE ATTIVE"),
+    ("contenuto", "CONTENUTO"), ("ip", "IP"), ("pfnpo", "PFNPO"), ("pfnpe", "PFNPE"), ("stato", "STATO AMMIN"),
+    ("motivo", "MOTIVO DELLA REVOCA"), ("decreto", "DATA DECRETO REVOCA"), ("decorrenza", "DATA DECORRENZA REVOCA"),
+    ("smaltimento", "DATA SMALTIMENTO SCORTE"), ("etichetta", "ETICHETTA"),
+]
+
+
+def mappa_intestazione(celle):
+    testi = [re.sub(r"[^A-Z0-9 ]", "", html.unescape(c["t"]).upper().replace("À", "A")).strip() for c in celle]
+    m = {}
+    for i, t in enumerate(testi):
+        for k, parola in COLONNE:
+            p = re.sub(r"[^A-Z0-9 ]", "", parola)
+            if k in m:
+                continue
+            # le colonne corte (IP, FORM, PRODOTTO) devono coincidere, le altre basta che comincino così
+            if (len(p) <= 8 and (t == p or t.startswith(p + " "))) or (len(p) > 8 and t.startswith(p)):
+                if k == "nome" and t != "PRODOTTO":
+                    continue
+                m[k] = i
+                break
+    return m if "reg" in m and "nome" in m else None
+
+
+def data_iso(s):
+    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", s or "")
+    return "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m else ""
+
+
+def righe_prodotti(pagina, url):
+    p = Tabelle()
+    p.feed(pagina)
+    p.close()
+    out, intest = [], None
+    for tab in p.tabelle:
+        m = None
+        for riga in tab:
+            mm = mappa_intestazione(riga)
+            if mm:
+                m = mm
+                intest = [c["t"] for c in riga]
+                continue
+            if not m or len(riga) <= max(m.values()) - 3:
+                continue
+            reg = riga[m["reg"]]["t"] if m["reg"] < len(riga) else ""
+            if not re.fullmatch(r"\d{3,7}", reg):
+                continue
+            r = {}
+            for k, i in m.items():
+                r[k] = riga[i]["t"] if i < len(riga) else ""
+            et = riga[m["etichetta"]] if "etichetta" in m and m["etichetta"] < len(riga) else {"t": "", "h": []}
+            r["etData"] = data_iso(et["t"])
+            r["etUrl"] = urllib.parse.urljoin(url, html.unescape(et["h"][0])) if et["h"] else ""
+            nm = riga[m["nome"]]
+            r["url"] = urllib.parse.urljoin(url, html.unescape(nm["h"][0])) if nm["h"] else ""
+            out.append(r)
+    return out, intest
+
+
+def valido(stato):
+    return not re.search(r"revocat|scadut|decadut|sospes|annullat", stato or "", re.I)
+
+
+def main():
+    t0 = time.time()
+    os.makedirs(CARTELLA, exist_ok=True)
+    log("Banca dati del Ministero - lettura del", datetime.datetime.utcnow().strftime("%d/%m/%Y %H:%M UTC"))
+    # quante righe restituisce una pagina: prima si prova con 500, altrimenti si va a 50
+    passo = 500
+    prima = scarica(LISTA.format(a=0, b=passo - 1))
+    righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=passo - 1))
+    if not righe:
+        log("con 500 righe per pagina nessun risultato: provo con 50")
+        passo = 50
+        time.sleep(PAUSA)
+        prima = scarica(LISTA.format(a=0, b=49))
+        righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=49))
+    log("intestazione:", intest)
+    log("prima pagina:", len(righe), "righe")
+    if not righe:
+        log("NESSUNA RIGA RICONOSCIUTA. Inizio della pagina:")
+        log(prima[:6000])
+        raise SystemExit(2)
+    if len(righe) < passo:
+        passo = len(righe) if len(righe) >= 20 else 50
+    log("righe per pagina:", passo)
+    tutti = {}
+    for r in righe:
+        tutti[r["reg"]] = r
+    a = len(righe)
+    vuote = 0
+    while a < 60000:
+        time.sleep(PAUSA)
+        url = LISTA.format(a=a, b=a + passo - 1)
+        rr, _ = righe_prodotti(scarica(url), url)
+        if not rr:
+            vuote += 1
+            if vuote >= 2:
+                break
+            a += passo
+            continue
+        vuote = 0
+        for r in rr:
+            tutti[r["reg"]] = r
+        a += passo
+        if (a // passo) % 20 == 0:
+            log("  letti", len(tutti), "prodotti...")
+    log("prodotti letti:", len(tutti), "in", richieste, "richieste,", round(time.time() - t0), "secondi")
+
+    file_p = os.path.join(CARTELLA, "prodotti.json")
+    prec = {}
+    if os.path.exists(file_p):
+        try:
+            v = json.load(open(file_p, encoding="utf-8"))
+            prec = {x[0]: dict(zip(v["campi"], x)) for x in v["p"]}
+        except Exception as e:
+            log("file precedente illeggibile:", e)
+    # protezione: se la lettura di oggi è molto più povera della precedente, non si sovrascrive nulla
+    if prec and len(tutti) < 0.8 * sum(1 for _ in prec):
+        log("ATTENZIONE: oggi solo", len(tutti), "prodotti contro", len(prec), "nel file salvato: lettura incompleta, dati non aggiornati")
+        raise SystemExit(3)
+
+    campi = ["reg", "nome", "impresa", "dataReg", "scadenza", "attivita", "form", "sostanze", "contenuto",
+             "stato", "motivo", "decreto", "decorrenza", "smaltimento", "etData", "etUrl", "pfnpo", "pfnpe", "ip"]
+    tenuti = []
+    for reg, r in sorted(tutti.items()):
+        for k in ("dataReg", "scadenza", "decreto", "decorrenza", "smaltimento"):
+            r[k] = data_iso(r.get(k, ""))
+        date = [r[k] for k in ("scadenza", "decreto", "decorrenza", "smaltimento", "etData") if r.get(k)]
+        if valido(r.get("stato")) or any(d >= DAL for d in date):
+            tenuti.append([r.get(k, "") for k in campi])
+    oggi = datetime.date.today().isoformat()
+
+    # novità rispetto all'ultima lettura (ultimi 90 giorni)
+    file_n = os.path.join(CARTELLA, "novita.json")
+    nov = []
+    if os.path.exists(file_n):
+        try:
+            nov = json.load(open(file_n, encoding="utf-8")).get("n", [])
+        except Exception:
+            nov = []
+    if prec:
+        for x in tenuti:
+            r = dict(zip(campi, x))
+            p = prec.get(r["reg"])
+            if not p:
+                nov.append({"d": oggi, "reg": r["reg"], "nome": r["nome"], "c": "nuovo prodotto"})
+                continue
+            for k, nome in (("etData", "etichetta"), ("stato", "stato"), ("scadenza", "scadenza"), ("smaltimento", "smaltimento scorte")):
+                if p.get(k, "") != r.get(k, ""):
+                    nov.append({"d": oggi, "reg": r["reg"], "nome": r["nome"], "c": nome, "da": p.get(k, ""), "a": r.get(k, "")})
+    limite = (datetime.date.today() - datetime.timedelta(days=90)).isoformat()
+    nov = [n for n in nov if n["d"] >= limite]
+
+    agg = datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    json.dump({"v": 1, "aggiornato": agg, "fonte": BASE + "FitosanitariServlet", "n": len(tenuti), "campi": campi, "p": tenuti},
+              open(file_p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"aggiornato": agg, "n": nov}, open(file_n, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    stati = {}
+    for x in tenuti:
+        stati[x[campi.index("stato")]] = stati.get(x[campi.index("stato")], 0) + 1
+    log("salvati:", len(tenuti), "prodotti (autorizzati e revocati/scaduti dal", DAL + ")")
+    log("con collegamento all'etichetta:", sum(1 for x in tenuti if x[campi.index("etUrl")]))
+    log("stati:", json.dumps(stati, ensure_ascii=False))
+    log("novità di oggi:", sum(1 for n in nov if n["d"] == oggi))
+    log("esempi:")
+    for x in tenuti[-3:]:
+        log("  ", json.dumps(dict(zip(campi, x)), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        os.makedirs(CARTELLA, exist_ok=True)
+        with open(os.path.join(CARTELLA, "diagnosi.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(diag) + "\n")
