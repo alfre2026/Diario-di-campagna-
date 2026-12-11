@@ -1279,6 +1279,14 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 .min-sugg button small{display:block;font-size:11.5px;color:var(--inchiostro-2)}
 .min-sugg button small i{color:var(--sanguigna);font-style:normal}
 .cc-nuova{color:var(--ocra)}
+
+/* ============ v8.7 — PIÙ AZIENDE NELLA STESSA RICETTA ============ */
+/* le aziende scorrono nella riga dell'intestazione: ognuna con la sua ×, poi il campo per l'altra */
+.f-azz{display:contents}
+.f-azv{display:inline-flex;align-items:baseline;white-space:nowrap;margin-right:2px}
+.f-azv .f-v{padding:3px 0 3px 4px}
+.f-azv .f-x{margin-left:0;padding:2px 7px 2px 3px;font-size:18px}
+#p-ricetta .foglio #r-az{min-width:7.5em}
 </style>
 </head>
 <body>
@@ -2429,7 +2437,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.6 — 11/12/2026";
+const VERSIONE_APP="v8.7 — 11/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3266,7 +3274,7 @@ function prodottoHTML(p,i){
   '</div>';
 }
 const PASSI=[
-  {n:1,t:"Intestazione",s:"Data, azienda e dose. Sotto, una riga per ogni coltura o varietà."},
+  {n:1,t:"Intestazione",s:"Data, aziende (una alla volta, con Invio o dall’elenco) e dose. Sotto, una riga per ogni coltura o varietà."},
   {n:2,t:"Prodotti",s:"Uno per riga, nell’ordine in cui entrano in botte. Con le frecce li sposti."},
   {n:3,t:"Note",s:"Una nota per riga: con Invio passi alla nota successiva."}
 ];
@@ -3331,7 +3339,7 @@ function preparaRicetta(r){
   if(!coltureDi(r).length&&!varietaDi(r).length){const c=S.coltura||(DB.colture[0]||{}).id;if(c)r.colture=[c];}
   const w=vistaVarieta(r);
   r.colture=w.colture;r.varieta=w.varieta.slice();r.varCol=w.varCol;r.coltura=r.colture[0]||"";
-  r.avversita=r.avversita||[];r.fase=r.fase||"";r.testo=r.testo||"";r._pend={};
+  r.avversita=r.avversita||[];r.fase=r.fase||"";r.testo=r.testo||"";r._pend={};r._pendAz="";
   r.cartelle=cartelleDi(r);
   if(r.titoloAuto)r.titolo="";
   if(!r.modo)r.modo="fogliare";
@@ -3350,6 +3358,8 @@ function confermaPendenti(){
   const p=R._pend||{};
   Object.keys(p).forEach(function(c){if(R.colture.indexOf(c)>=0)aggiungiVarieta(c,p[c]);});
   R._pend={};
+  if(R._pendAz)aggiungiAzienda(R._pendAz);
+  R._pendAz="";
 }
 function togliColtura(c){
   R.colture=R.colture.filter(x=>x!==c);
@@ -3375,7 +3385,7 @@ function fissaRicetta(){
   v.titoloAuto=!(R.titolo&&R.titolo.trim());
   v.titolo=v.titoloAuto?titoloAutoDi(v):R.titolo.trim();
   if(!segno(v.segno))delete v.segno;
-  delete v._pend;delete v.avvisoOrdine;delete v._facolt;
+  delete v._pend;delete v._pendAz;delete v.avvisoOrdine;delete v._facolt;
   // riscritta a mano: le dosi di adesso diventano quelle di partenza per le prossime conversioni
   delete v.orig;
   v.modificato=Date.now();
@@ -3521,6 +3531,27 @@ function inputVarieta(c,ph){
     '<div class="sugg-box" hidden></div></span>';
 }
 
+/* v8.7 — aziende come le varietà: ognuna confermata con Invio o dall'elenco, ognuna con la sua ×,
+   e sempre un campo libero per aggiungerne un'altra. Sul foglio finale restano «Azienda A, Azienda B». */
+function aziendeHTML(){
+  const scelte=R.aziende.map(function(a,i){
+    return '<span class="f-azv"><span class="f-v">'+esc(a)+(i<R.aziende.length-1?",":"")+'</span>'+
+      '<button class="f-x" data-tog-az="'+i+'" aria-label="Togli l’azienda '+esc(a)+'">×</button></span>';
+  }).join("");
+  return '<span class="f-azz">'+scelte+
+    '<span class="rel f-az"><input type="text" id="r-az" class="f-in" value="'+esc(R._pendAz||"")+'" placeholder="'+
+      (R.aziende.length?"altra azienda":"azienda")+'" autocomplete="off" enterkeyhint="done" aria-label="'+(R.aziende.length?"Altra azienda":"Azienda")+'">'+
+      '<div class="sugg-box" id="sug-az" hidden></div></span></span>';
+}
+// aggiunge una o più aziende (accetta anche «A, B»); se il nome esiste già nell'elenco ne usa la grafia
+function aggiungiAzienda(testo){
+  String(testo||"").split(/[,;]/).map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean).forEach(function(a){
+    const nota=(DB.aziende||[]).find(x=>norm(x)===norm(a));
+    if(nota)a=nota;
+    if(!R.aziende.some(x=>norm(x)===norm(a)))R.aziende.push(a);
+  });
+}
+
 /* ---------- foglio 1 · intestazione ---------- */
 function passoUno(){
   const vol=modoVol(R.modo),righe=righeVarieta(R);
@@ -3545,8 +3576,7 @@ function passoUno(){
   return '<div class="f-intest-ed">'+
       '<input type="date" id="r-data" class="f-in f-data" value="'+esc(R.data)+'" aria-label="Data">'+
       '<span class="f-sep">;</span>'+
-      '<span class="rel f-az"><input type="text" id="r-az" class="f-in" value="'+esc(R.aziende.join(", "))+'" placeholder="azienda" autocomplete="off" enterkeyhint="done" aria-label="Azienda">'+
-        '<div class="sugg-box" id="sug-az" hidden></div></span>'+
+      aziendeHTML()+
       '<span class="f-sep">;</span>'+
       '<span class="f-dose">dose '+(vol?"per":"a")+' <select id="r-base" class="f-in f-sel" aria-label="Dose riferita a">'+
         basi.map(b=>'<option value="'+esc(b.v)+'"'+(R.base===b.v?" selected":"")+'>'+esc(b.t)+'</option>').join("")+'</select></span>'+
@@ -3614,16 +3644,13 @@ function disegnaRicetta(){
 // i campi crescono con il testo (field-sizing); dove il browser non lo sa fare ci pensa lo script
 const CAMPO_AUTO=!!(window.CSS&&CSS.supports&&CSS.supports("field-sizing","content"));
 function autoAltezza(t){if(CAMPO_AUTO||!t)return;t.style.height="auto";if(t.scrollHeight)t.style.height=t.scrollHeight+"px";}
-function adattaAzienda(){if(CAMPO_AUTO)return;const a=$("#r-az");if(a)a.size=Math.max(8,a.value.length+1);}
+function adattaAzienda(){if(CAMPO_AUTO)return;const a=$("#r-az");if(a)a.size=Math.max((a.placeholder||"").length+1,a.value.length+1);}
 function leggiRicetta(){
   const g=function(id){const e=$("#"+id);return e?e.value:"";};
   if($("#r-base"))R.base=g("r-base");
   if($("#r-data"))R.data=g("r-data");
-  if($("#r-az")){
-    const l=[];
-    g("r-az").split(/[,;]/).map(s=>s.trim()).filter(Boolean).forEach(function(a){if(!l.some(x=>norm(x)===norm(a)))l.push(a);});
-    R.aziende=l;
-  }
+  // l'azienda scritta ma non ancora confermata resta in sospeso e si aggiunge passando al foglio dopo o salvando
+  if($("#r-az"))R._pendAz=g("r-az");
   R._pend=R._pend||{};
   $$("#p-ricetta [data-var-col]").forEach(function(i){R._pend[i.dataset.varCol]=i.value;});
   if($("#r-note"))R.testo=$$("#r-note textarea[data-nota]").map(t=>t.value.replace(/\s+/g," ").trim()).filter(Boolean).join("\n");
@@ -5804,13 +5831,12 @@ function confermaDose(el){
   }
 }
 function suggerisciAziende(el){
-  const parti=el.value.split(/[,;]/),q=parti[parti.length-1].trim();
-  const gia=parti.slice(0,-1).map(s=>norm(s));
+  const q=el.value.trim();
+  R._pendAz=el.value;
+  const gia=R.aziende.map(norm);
   const l=elencoAziende().filter(a=>gia.indexOf(norm(a))<0&&(!q||norm(a).indexOf(norm(q))>=0));
   mostraSugg($("#sug-az"),l,function(nome){
-    parti[parti.length-1]=nome;
-    el.value=parti.map(s=>s.trim()).filter(Boolean).join(", ");
-    adattaAzienda();
+    leggiRicetta();R._pendAz="";aggiungiAzienda(nome);disegnaRicetta();
   },q);
 }
 function suggerisciVarieta(el){
@@ -5874,6 +5900,8 @@ function gestisciNota(el){
 }
 $("#p-ricetta").addEventListener("click",function(e){
   const t=e.target;
+  // tocco sul campo azienda già attivo (dopo Invio): riapre l'elenco delle aziende
+  if(t.id==="r-az"){const b=$("#sug-az");if(b&&b.hidden&&!t.value.trim())suggerisciAziende(t);return;}
   if(t.closest("[data-annulla]")){if(confirm("Chiudere senza salvare?")){chiudiPannelli();vaiA("home");}return;}
   if(t.closest("[data-salva]")){
     const v=fissaRicetta();if(!v)return;
@@ -5896,6 +5924,8 @@ $("#p-ricetta").addEventListener("click",function(e){
     return;}
   const tc=t.closest("[data-tog-col]");
   if(tc){leggiRicetta();togliColtura(tc.dataset.togCol);disegnaRicetta();return;}
+  const ta=t.closest("[data-tog-az]");
+  if(ta){leggiRicetta();R.aziende.splice(+ta.dataset.togAz,1);disegnaRicetta();return;}
   const tv=t.closest("[data-tog-var]");
   if(tv){leggiRicetta();const k=+tv.dataset.togVar,x=R.varieta[k];
     if(x!==undefined){R.varieta.splice(k,1);delete R.varCol[x];}
@@ -6363,7 +6393,15 @@ $("#p-ricetta").addEventListener("keydown",function(e){
     rifuoco('#p-ricetta [data-var-col="'+c+'"]');
     return;
   }
-  if(el.id==="r-az"){e.preventDefault();const b=$("#sug-az");if(b)b.hidden=true;el.blur();return;}
+  if(el.id==="r-az"){
+    e.preventDefault();
+    const b=$("#sug-az");if(b)b.hidden=true;
+    const v=el.value.trim();
+    if(!v){el.blur();return;}
+    leggiRicetta();R._pendAz="";aggiungiAzienda(v);disegnaRicetta();
+    rifuoco("#r-az");
+    return;
+  }
   if(el.dataset.nota!==undefined){e.preventDefault();nuovaNotaDopo(el);return;}
   if(el.dataset.p==="nome"||el.dataset.p==="dose"){
     e.preventDefault();
