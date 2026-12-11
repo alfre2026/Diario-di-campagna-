@@ -1,5 +1,9 @@
-Banca dati del Ministero - lettura del 11/12/2026 19:20 UTC
-  tentativo 1 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>
-  tentativo 2 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>
-  tentativo 3 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>
-  tentativo 4 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>
+Banca dati del Ministero - lettura del 11/12/2026 19:22 UTC
+certificato: C=IT, ST=Roma, O=Ministero della Salute, CN=www.fitosanitari.salute.gov.it | emesso da: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | AIA: http://crt.sectigo.com/TelecomItaliaTrustTechnologiesRSAOVSSLCA2.crt
+certificato: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: http://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.p7c
+certificato: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: nessuno
+certificati intermedi aggiunti: 2
+  tentativo 1 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
+  tentativo 2 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
+  tentativo 3 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
+  tentativo 4 fallito: https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet?ACTION=cercaSostanza&FROM=0&TO=499&PROVENIENZA=LISTA - HTTP Error 504: Gateway Time-out
