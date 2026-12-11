@@ -223,38 +223,78 @@ def valido(stato):
     return not re.search(r"revocat|scadut|decadut|sospes|annullat", stato or "", re.I)
 
 
+CAMPI = ["reg", "nome", "impresa", "dataReg", "scadenza", "attivita", "form", "sostanze", "contenuto",
+         "stato", "motivo", "decreto", "decorrenza", "smaltimento", "etData", "etUrl", "pfnpo", "pfnpe", "ip"]
+MINUTI = float(os.environ.get("MINUTI_MAX", "80"))   # oltre, la lettura si interrompe e riprende alla volta dopo
+
+
+def normalizza(r):
+    for k in ("dataReg", "scadenza", "decreto", "decorrenza", "smaltimento"):
+        r[k] = data_iso(r.get(k, "")) if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", r.get(k, "") or "") else r[k]
+    return {k: r.get(k, "") for k in CAMPI}
+
+
+def tenere(r):
+    date = [r[k] for k in ("scadenza", "decreto", "decorrenza", "smaltimento", "etData") if r.get(k)]
+    return valido(r.get("stato")) or any(d >= DAL for d in date)
+
+
 def main():
     t0 = time.time()
     os.makedirs(CARTELLA, exist_ok=True)
-    log("Banca dati del Ministero - lettura del", datetime.datetime.utcnow().strftime("%d/%m/%Y %H:%M UTC"))
-    # quante righe restituisce una pagina: prima si prova con 500, altrimenti si va a 50
-    passo = 200
-    try:
-        prima = scarica(LISTA.format(a=0, b=passo - 1), tentativi=2)
-        righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=passo - 1))
-    except RuntimeError:
-        righe, intest = [], None
-    if not righe:
-        log("con", passo, "righe per pagina nessun risultato: provo con 50")
-        passo = 50
-        time.sleep(PAUSA)
-        prima = scarica(LISTA.format(a=0, b=49))
-        righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=49))
-    log("intestazione:", intest)
-    log("prima pagina:", len(righe), "righe")
-    if not righe:
-        log("NESSUNA RIGA RICONOSCIUTA. Inizio della pagina:")
-        log(prima[:6000])
-        raise SystemExit(2)
-    if len(righe) < passo:
-        passo = len(righe) if len(righe) >= 20 else 50
-    log("righe per pagina:", passo)
-    tutti = {}
-    for r in righe:
-        tutti[r["reg"]] = r
-    a = len(righe)
-    vuote = 0
+    log("Banca dati del Ministero - lettura del", datetime.datetime.utcnow().strftime("%d/%m/%Y %H:%M UTC"), "- tempo massimo", int(MINUTI), "minuti")
+    file_parz = os.path.join(CARTELLA, "parziale.json")
+    tutti, letti, a, passo = {}, 0, 0, 0
+    # una lettura rimasta a metà (server lento) riprende da dove era arrivata, se non è troppo vecchia
+    if os.path.exists(file_parz):
+        try:
+            pz = json.load(open(file_parz, encoding="utf-8"))
+            if pz.get("inizio", "") >= (datetime.date.today() - datetime.timedelta(days=3)).isoformat():
+                tutti = {x[0]: dict(zip(CAMPI, x)) for x in pz["p"]}
+                letti, a, passo = pz["letti"], pz["a"], pz["passo"]
+                log("riprendo la lettura iniziata il", pz["inizio"], "dalla riga", a, "(" + str(letti), "già lette)")
+            else:
+                log("lettura a metà troppo vecchia: ricomincio")
+        except Exception as e:
+            log("lettura a metà illeggibile, ricomincio:", e)
+    if not passo:
+        # pagine da 100 righe; se il server non regge, da 50
+        righe, intest, prima = [], None, ""
+        for passo in (100, 50):
+            try:
+                prima = scarica(LISTA.format(a=0, b=passo - 1), tentativi=2 if passo == 100 else 4)
+                righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=passo - 1))
+            except RuntimeError:
+                righe = []
+            if righe:
+                break
+            log("con", passo, "righe per pagina nessun risultato")
+            time.sleep(PAUSA)
+        log("intestazione:", intest)
+        log("prima pagina:", len(righe), "righe")
+        if not righe:
+            log("NESSUNA RIGA RICONOSCIUTA. Inizio della pagina:")
+            log(prima[:6000])
+            raise SystemExit(2)
+        if len(righe) < passo:
+            passo = len(righe) if len(righe) >= 20 else 50
+        log("righe per pagina:", passo)
+        for r in righe:
+            r = normalizza(r)
+            if tenere(r):
+                tutti[r["reg"]] = r
+        letti, a = len(righe), len(righe)
+        inizio = datetime.date.today().isoformat()
+    else:
+        inizio = pz["inizio"]
+    vuote, ultimo_log = 0, letti
     while a < 60000:
+        if time.time() - t0 > MINUTI * 60:
+            json.dump({"inizio": inizio, "a": a, "passo": passo, "letti": letti, "p": [[r[k] for k in CAMPI] for r in tutti.values()]},
+                      open(file_parz, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            log("tempo finito dopo", letti, "righe: la lettura riprende alla prossima esecuzione dalla riga", a)
+            log("i dati già pubblicati restano quelli dell'ultima lettura completa")
+            return
         time.sleep(PAUSA)
         url = LISTA.format(a=a, b=a + passo - 1)
         rr, _ = righe_prodotti(scarica(url), url)
@@ -266,11 +306,17 @@ def main():
             continue
         vuote = 0
         for r in rr:
-            tutti[r["reg"]] = r
+            r = normalizza(r)
+            if tenere(r):
+                tutti[r["reg"]] = r
+        letti += len(rr)
         a += passo
-        if (a // passo) % 20 == 0:
-            log("  letti", len(tutti), "prodotti...")
-    log("prodotti letti:", len(tutti), "in", richieste, "richieste,", round(time.time() - t0), "secondi")
+        if letti - ultimo_log >= 1000:
+            ultimo_log = letti
+            log("  lette", letti, "righe,", round((time.time() - t0) / 60), "minuti")
+    log("righe lette:", letti, "- prodotti tenuti:", len(tutti), "-", richieste, "richieste,", round(time.time() - t0), "secondi")
+    if os.path.exists(file_parz):
+        os.remove(file_parz)
 
     file_p = os.path.join(CARTELLA, "prodotti.json")
     prec = {}
@@ -281,19 +327,12 @@ def main():
         except Exception as e:
             log("file precedente illeggibile:", e)
     # protezione: se la lettura di oggi è molto più povera della precedente, non si sovrascrive nulla
-    if prec and len(tutti) < 0.8 * sum(1 for _ in prec):
+    if prec and len(tutti) < 0.8 * len(prec):
         log("ATTENZIONE: oggi solo", len(tutti), "prodotti contro", len(prec), "nel file salvato: lettura incompleta, dati non aggiornati")
         raise SystemExit(3)
 
-    campi = ["reg", "nome", "impresa", "dataReg", "scadenza", "attivita", "form", "sostanze", "contenuto",
-             "stato", "motivo", "decreto", "decorrenza", "smaltimento", "etData", "etUrl", "pfnpo", "pfnpe", "ip"]
-    tenuti = []
-    for reg, r in sorted(tutti.items()):
-        for k in ("dataReg", "scadenza", "decreto", "decorrenza", "smaltimento"):
-            r[k] = data_iso(r.get(k, ""))
-        date = [r[k] for k in ("scadenza", "decreto", "decorrenza", "smaltimento", "etData") if r.get(k)]
-        if valido(r.get("stato")) or any(d >= DAL for d in date):
-            tenuti.append([r.get(k, "") for k in campi])
+    campi = CAMPI
+    tenuti = [[r[k] for k in campi] for _, r in sorted(tutti.items())]
     oggi = datetime.date.today().isoformat()
 
     # novità rispetto all'ultima lettura (ultimi 90 giorni)
