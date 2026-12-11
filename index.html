@@ -2394,7 +2394,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.4 — 11/12/2026";
+const VERSIONE_APP="v8.4.1 — 11/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -4247,7 +4247,7 @@ function trovaColture(s){
   out.sort((a,b)=>a.i-b.i||b.f-a.f);
   return out.filter((c,k)=>!k||c.i>=out[k-1].f);
 }
-function nomiColture(l){const v=[];l.forEach(function(c){if(c.t&&v.indexOf(c.n)<0)v.push(c.n);});return v;}
+function coltEtNomi(l){const v=[];l.forEach(function(c){if(c.t&&v.indexOf(c.n)<0)v.push(c.n);});return v;}
 /* carenze: «Sospendere i trattamenti 14 giorni prima della raccolta per agrumi; 21 per olivo» */
 function leggiCarenze(testo){
   const out={},frasi=[];let tutte=null;
@@ -4260,8 +4260,8 @@ function leggiCarenze(testo){
     num.forEach(function(n,j){
       const dopo=f.slice(n.f,j+1<num.length?num[j+1].i:f.length);
       const prima=f.slice(j?num[j-1].f:0,n.i);
-      let c=nomiColture(trovaColture(dopo.split(/[;:]/)[0]));
-      if(!c.length&&!trovaColture(dopo.split(/[;:]/)[0]).length)c=nomiColture(trovaColture(prima.split(/;/).pop()));
+      let c=coltEtNomi(trovaColture(dopo.split(/[;:]/)[0]));
+      if(!c.length&&!trovaColture(dopo.split(/[;:]/)[0]).length)c=coltEtNomi(trovaColture(prima.split(/;/).pop()));
       if(!c.length&&!trovaColture(f).length&&num.length===1)tutte=n.v;
       c.forEach(function(x){if(!out[x])out[x]=n.v;});
     });
@@ -4304,7 +4304,7 @@ function leggiImpieghi(testo,C){
   const out=[];
   blocchi.forEach(function(b){
     if(b.vuoto)return;
-    const col=nomiColture(b.col);if(!col.length)return;
+    const col=coltEtNomi(b.col);if(!col.length)return;
     const t=b.testo.replace(/\s*¦\s*/g," ¦ ");
     const rd=new RegExp(RE_DOSE.source,"gi"),d=rd.exec(t);
     let dose="",unita="";
