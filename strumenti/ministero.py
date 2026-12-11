@@ -228,11 +228,14 @@ def main():
     os.makedirs(CARTELLA, exist_ok=True)
     log("Banca dati del Ministero - lettura del", datetime.datetime.utcnow().strftime("%d/%m/%Y %H:%M UTC"))
     # quante righe restituisce una pagina: prima si prova con 500, altrimenti si va a 50
-    passo = 500
-    prima = scarica(LISTA.format(a=0, b=passo - 1))
-    righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=passo - 1))
+    passo = 200
+    try:
+        prima = scarica(LISTA.format(a=0, b=passo - 1), tentativi=2)
+        righe, intest = righe_prodotti(prima, LISTA.format(a=0, b=passo - 1))
+    except RuntimeError:
+        righe, intest = [], None
     if not righe:
-        log("con 500 righe per pagina nessun risultato: provo con 50")
+        log("con", passo, "righe per pagina nessun risultato: provo con 50")
         passo = 50
         time.sleep(PAUSA)
         prima = scarica(LISTA.format(a=0, b=49))
