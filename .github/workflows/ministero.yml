@@ -16,10 +16,12 @@ concurrency:
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Legge la banca dati del Ministero
+        env:
+          MINUTI_MAX: "220"
         run: python3 strumenti/ministero.py
       - name: Salva i dati per il Quaderno
         if: always()
