@@ -6,7 +6,7 @@ i dati ufficiali che il Quaderno usa per i controlli: stato dell'autorizzazione,
 revoche, data e collegamento dell'ultima etichetta autorizzata.
 Solo lettura delle pagine pubbliche, una richiesta al secondo.
 """
-import datetime, html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime, html, json, os, re, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 BASE = "https://www.fitosanitari.salute.gov.it/fitosanitariws_new/"
@@ -25,13 +25,73 @@ def log(*a):
     diag.append(s)
 
 
+def _pem(dati):
+    """Certificato scaricato (DER, PEM o PKCS#7) in formato PEM."""
+    if b"-----BEGIN CERTIFICATE" in dati:
+        return dati.decode("ascii", "ignore")
+    for cmd in (["openssl", "x509", "-inform", "DER", "-outform", "PEM"],
+                ["openssl", "pkcs7", "-inform", "DER", "-print_certs"]):
+        p = subprocess.run(cmd, input=dati, capture_output=True)
+        if b"BEGIN CERTIFICATE" in p.stdout:
+            return p.stdout.decode("ascii", "ignore")
+    return ""
+
+
+def _aia(pem):
+    p = subprocess.run(["openssl", "x509", "-noout", "-text"], input=pem.encode(), capture_output=True)
+    t = p.stdout.decode("utf-8", "ignore")
+    sogg = re.search(r"Subject: (.*)", t)
+    emit = re.search(r"Issuer: (.*)", t)
+    return re.findall(r"CA Issuers - URI:(\S+)", t), (sogg.group(1) if sogg else ""), (emit.group(1) if emit else "")
+
+
+def contesto_ministero():
+    """Il server del Ministero non invia i certificati intermedi: si scaricano dall'indirizzo
+    indicato nel certificato stesso (AIA) e si aggiungono a quelli di sistema. La verifica resta
+    completa: la catena deve comunque arrivare a una radice attendibile del sistema."""
+    ctx = ssl.create_default_context()
+    try:
+        host = urllib.parse.urlparse(BASE).hostname
+        foglia = ssl.get_server_certificate((host, 443), timeout=60)
+        intermedi, da_vedere = [], [foglia]
+        for _ in range(3):
+            nuovi = []
+            for pem in da_vedere:
+                urls, sogg, emit = _aia(pem)
+                log("certificato:", sogg, "| emesso da:", emit, "| AIA:", ", ".join(urls) or "nessuno")
+                for u in urls:
+                    try:
+                        c = _pem(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=60).read())
+                        if c and c not in intermedi:
+                            intermedi.append(c)
+                            nuovi.append(c)
+                    except Exception as e:
+                        log("  intermedio non scaricato:", u, "-", e)
+            da_vedere = nuovi
+            if not nuovi:
+                break
+        if intermedi:
+            ctx.load_verify_locations(cadata="".join(intermedi))
+        if hasattr(ssl, "VERIFY_X509_PARTIAL_CHAIN"):
+            ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN   # niente scorciatoie: serve la radice
+        log("certificati intermedi aggiunti:", len(intermedi))
+    except Exception as e:
+        log("preparazione dei certificati non riuscita:", e)
+    return ctx
+
+
+CTX = None
+
+
 def scarica(url, tentativi=4):
-    global richieste
+    global richieste, CTX
+    if CTX is None and url.startswith(BASE):
+        CTX = contesto_ministero()
     for t in range(tentativi):
         try:
             richieste += 1
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "it-IT,it;q=0.9"})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=120, context=CTX if url.startswith(BASE) else None) as r:
                 dati = r.read()
                 cs = r.headers.get_content_charset() or ""
             for enc in [cs, "utf-8", "cp1252", "latin-1"]:
