@@ -1292,6 +1292,21 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 .nome-uff b{color:var(--inchiostro);font-weight:650;letter-spacing:.02em}
 .cc-uff{display:block;font-size:11.5px;color:var(--inchiostro-2);margin:-1px 0 3px;letter-spacing:.02em}
 #pd-min .min-sugg{margin-top:-6px}
+/* ============ v8.9 — VOCI CON PIÙ FORMULATI ============ */
+.grp-card{display:flex;align-items:stretch;gap:6px;border:1px solid var(--riga);border-left:4px solid var(--riga-forte);border-radius:12px;background:var(--carta-2);margin-bottom:8px}
+.grp-card.ok{border-left-color:var(--oliva)}
+.grp-card.no{border-left-color:var(--sanguigna)}
+.grp-apri{flex:1;min-width:0;text-align:left;padding:10px 12px}
+.grp-apri .gc-nome{display:block;font-size:15.5px;font-weight:650}
+.grp-apri .gc-info{display:block;font-size:12px;color:var(--inchiostro-2);margin-top:2px}
+.grp-apri .gc-info b{color:var(--ocra)}
+.grp-card .ri-x{align-self:center;margin-right:6px}
+.grp-padre{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--riga);border-radius:12px;background:var(--carta-2);padding:10px 12px;flex-wrap:wrap}
+.grp-padre span:first-child{font-size:15.5px;font-weight:650;flex:1}
+.grp-padre small{flex-basis:100%;order:3;font-size:12px;color:var(--inchiostro-2)}
+.grp-agg{margin-top:6px}
+#pd-grp-sugg .min-sugg{margin-top:-6px}
+.cc-grp{color:var(--oliva)}
 </style>
 </head>
 <body>
@@ -2442,7 +2457,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.8 — 12/12/2026";
+const VERSIONE_APP="v8.9 — 12/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3923,7 +3938,8 @@ function cardProdotto(p,u){
   const top=cats.map(c=>nomeCat(p,c)).concat(p.formulato?[p.formulato]:[]).join(" · ")||"da classificare";
   return '<button class="cat-card'+(cats.length?"":" senza-cat")+'" data-pdett="'+esc(p.nome)+'"'+(tinta?' style="--c:'+tinta+'"':"")+'>'+
     '<span class="cc-top">'+esc(top)+'</span>'+
-    '<span class="cc-nome">'+esc(p.nome)+'</span>'+(uffDiverso(p)?'<span class="cc-uff">'+esc(p.nomeUff)+'</span>':"")+
+    '<span class="cc-nome">'+esc(p.nome)+'</span>'+(membriDi(p).length?'<span class="cc-uff cc-grp">'+membriDi(p).length+' formulati: '+esc(membriDi(p).map(x=>x.nome).join(" · "))+'</span>'
+      :uffDiverso(p)?'<span class="cc-uff">'+esc(p.nomeUff)+'</span>':"")+(gruppoDi(p)?'<span class="cc-uff">sotto «'+esc(gruppoDi(p).nome)+'»</span>':"")+
     (p.sa?'<span class="cc-sa">'+esc(p.sa)+'</span>':"")+dose+
     (note.length?'<span class="cc-nota">'+esc(note[0])+(note.length>1?' (+'+(note.length-1)+')':"")+'</span>':"")+
     (p.min&&p.min.reg&&!validoMin(p.min.stato)?'<span class="cc-scad">'+esc(p.min.stato)+'</span>':scadutoProd(p)?'<span class="cc-scad">Validit\u00e0 superata il '+dataIt(p.scadenza)+'</span>':"")+
@@ -3939,8 +3955,8 @@ function disegnaProdotti(){
   tutti.forEach(function(p){p.note=p.note||[];p.categorie=p.categorie||[];});
   const U=usiProdotti(),q=norm(CAT.q),parole=q?q.split(" "):[];
   const trovati=tutti.filter(function(p){
-    if(!parole.length)return true;
-    const t=norm([p.nome,p.nomeUff,p.sa,p.formulato,catDi(p).map(c=>nomeCat(p,c)).join(" "),noteDelProdotto(p).join(" "),
+    if(!parole.length)return !gruppoDi(p);
+    const t=norm([p.nome,p.nomeUff,membriDi(p).map(x=>x.nome+" "+(x.nomeUff||"")).join(" "),p.sa,p.formulato,catDi(p).map(c=>nomeCat(p,c)).join(" "),noteDelProdotto(p).join(" "),
       p.reg,p.titolare,p.moa,(p.impieghi||[]).map(o=>[o.col,o.avv].join(" ")).join(" ")].join(" "));
     return parole.every(w=>t.indexOf(w)>=0);
   });
@@ -3949,7 +3965,7 @@ function disegnaProdotti(){
   const sel=trovati.filter(p=>!CAT.cat||(CAT.cat==="_senza"?!catDi(p).length:catDi(p).indexOf(CAT.cat)>=0));
   const usi=p=>(U[norm(p.nome)]||{}).n||0,perNome=(a,b)=>a.nome.localeCompare(b.nome,"it",{numeric:true});
   sel.sort(CAT.ord==="uso"?(a,b)=>usi(b)-usi(a)||perNome(a,b):perNome);
-  const card=p=>cardProdotto(p,U[norm(p.nome)]);
+  const card=p=>cardProdotto(p,membriDi(p).length?usiScheda(p,U):U[norm(p.nome)]);
   let corpo;
   if(!sel.length)corpo='<div class="vuoto"><p>Nessun prodotto.</p><small>'+(tutti.length?"Prova un’altra ricerca o un’altra categoria.":"I prodotti si registrano da soli quando li scrivi in una ricetta, oppure crei tu la scheda con «Nuova scheda prodotto».")+'</small>'+
     (CAT.q.trim()?'<br><button class="mini np-vuoto" data-np-apri data-np-nome="'+esc(CAT.q.trim())+'">+ Crea la scheda «'+esc(CAT.q.trim())+'»</button>':"")+'</div>';
@@ -3981,23 +3997,26 @@ function disegnaProdotti(){
 function apriProdotto(nome){
   const p=(DB.prodotti||[]).find(x=>x.nome===nome);if(!p)return;
   PD=p.nome;p.note=p.note||[];p.categorie=p.categorie||[];p.impieghi=p.impieghi||[];
-  const u=usiProdotti()[norm(p.nome)]||{n:0,voci:[],dosi:{},ult:null};
+  const u=usiScheda(p),membri=membriDi(p),padre=gruppoDi(p),voce=membri.length>0;
+  if(RIT_GRUPPO&&(!padre||padre.id!==RIT_GRUPPO))RIT_GRUPPO=null;
   const cats=catDi(p),tinta=tintaProd(p)||"var(--inchiostro)",ne=notaProdottoEntry(p.nome);
   const voci=u.voci.slice().sort(cronoDesc);
   $("#p-prodotto").innerHTML=
-  '<div class="barra-p"><button class="indietro" data-pd-chiudi>‹ Catalogo</button><span class="titolo-p">Scheda prodotto</span><span style="width:60px"></span></div>'+
+  '<div class="barra-p"><button class="indietro" data-pd-chiudi>‹ '+esc(RIT_GRUPPO&&padre?padre.nome:"Catalogo")+'</button><span class="titolo-p">'+(voce?"Voce con formulati":"Scheda prodotto")+'</span><span style="width:60px"></span></div>'+
   '<div class="wrap"><div class="testata" style="border-color:'+tinta+'">'+
     '<div class="tipo-d" style="color:'+tinta+'">'+esc(cats.length?cats.map(c=>nomeCat(p,c)).join(" · "):"Da classificare")+(p.formulato?' · '+esc(p.formulato):"")+'</div>'+
     '<h2>'+esc(p.nome)+'</h2>'+
-    (uffDiverso(p)?'<div class="nome-uff">In etichetta: <b>'+esc(p.nomeUff)+'</b></div>':"")+
-    (p.sa?'<div style="font-family:var(--serif);font-style:italic;font-size:16px;color:var(--inchiostro-2);margin-top:-4px">'+esc(p.sa)+'</div>':"")+
-    '<dl class="dati">'+(p.reg?'<dt>Registrazione</dt><dd>n. '+esc(p.reg)+'</dd>':"")+
+    (voce?'<div class="nome-uff">Raggruppa: <b>'+esc(membri.map(q=>q.nome).join(" · "))+'</b></div>':uffDiverso(p)?'<div class="nome-uff">In etichetta: <b>'+esc(p.nomeUff)+'</b></div>':"")+
+    (padre?'<div class="nome-uff">Sotto la voce <b>'+esc(padre.nome)+'</b></div>':"")+
+    (p.sa&&!voce?'<div style="font-family:var(--serif);font-style:italic;font-size:16px;color:var(--inchiostro-2);margin-top:-4px">'+esc(p.sa)+'</div>':"")+
+    '<dl class="dati">'+(p.reg&&!voce?'<dt>Registrazione</dt><dd>n. '+esc(p.reg)+'</dd>':"")+
     (p.scadenza?'<dt>Valido fino al</dt><dd>'+dataIt(p.scadenza)+'</dd>':"")+
     '<dt>Usato in</dt><dd>'+(u.n?u.n+(u.n===1?" ricetta":" ricette"):"nessuna ricetta")+'</dd>'+
-    (u.ult?'<dt>Ultima dose</dt><dd><b>'+esc((u.ult.dose+" "+u.ult.unita).trim())+'</b> '+esc(riferimentoDose(u.ult.v))+' · '+dataIt(u.ult.v.data)+'</dd>':"")+
+    (u.ult?'<dt>Ultima dose</dt><dd><b>'+esc((u.ult.dose+" "+u.ult.unita).trim())+'</b> '+esc(riferimentoDose(u.ult.v))+' · '+dataIt(u.ult.v.data)+(voce&&u.ult.nome&&u.ult.nome!==p.nome?' · come '+esc(u.ult.nome):"")+'</dd>':"")+
     '</dl>'+(scadutoProd(p)?'<div class="pd-scad">Data di validità superata: verifica lo stato del prodotto nella banca dati del Ministero prima di usarlo.</div>':"")+'</div>'+
+  (voce||padre?formulatiHTML(p):"")+
   doseAbitualiHTML(p,u)+
-  etichettaHTML(p,"pd")+
+  (voce?"":etichettaHTML(p,"pd")+
   '<div class="sez"><h3>Scheda</h3>'+
     '<div class="campo"><label for="pd-uff">Nome autentico, come in etichetta</label><input type="text" id="pd-uff" data-pd="nomeUff" value="'+esc(p.nomeUff||"")+'" placeholder="es. MOVENTO 48 SC" autocomplete="off"></div>'+
     '<div id="pd-min"></div>'+
@@ -4005,7 +4024,8 @@ function apriProdotto(nome){
     '<div class="campo"><label for="pd-sa">Sostanza attiva / composizione</label><input type="text" id="pd-sa" data-pd="sa" value="'+esc(p.sa||"")+'" placeholder="dall’etichetta"></div>'+
     '<div class="campo"><label for="pd-form">Formulato</label><input type="text" id="pd-form" data-pd="formulato" list="l-form-pd" value="'+esc(p.formulato||"")+'" placeholder="WG, SL…"></div>'+
     '<datalist id="l-form-pd">'+FORMULATI().map(f=>'<option value="'+esc(f)+'">').join("")+'</datalist></div>'+
-  campiFito(p,"pd")+
+  campiFito(p,"pd"))+
+  (voce||padre?"":formulatiHTML(p))+
   '<div class="sez"><h3>Categorie</h3><div class="pd-cats">'+CATEGORIE_PRODOTTO.map(c=>'<button class="chip'+(p.categorie.indexOf(c)>=0?" on":"")+'" data-pd-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
     (p.categorie.indexOf("Altro")>=0?'<div class="campo" style="margin-top:10px"><label for="pd-altro">Specifica categoria</label><input type="text" id="pd-altro" data-pd="categoriaAltro" value="'+esc(p.categoriaAltro||"")+'" placeholder="Scrivi la categoria"></div>':"")+'</div>'+
   '<div class="sez"><h3>Note</h3>'+
@@ -4013,11 +4033,85 @@ function apriProdotto(nome){
     (p.note.length?p.note.map((t,i)=>'<div class="pd-nota"><textarea data-pd-nota="'+i+'" aria-label="Nota '+(i+1)+'">'+esc(t)+'</textarea><button class="ri-x" data-pd-nota-x="'+i+'" aria-label="Togli la nota">×</button></div>').join("")
       :'<p class="suggerimento" style="margin:0 0 8px">Ancora nessuna nota.</p>')+
     '<button class="mini" data-pd-nota-agg>+ Aggiungi una nota</button></div>'+
-  (voci.length?'<div class="sez"><h3>Ricette con questo prodotto · '+voci.length+'</h3>'+voci.slice(0,40).map(schedaHTML).join("")+
+  (voci.length?'<div class="sez"><h3>'+(voce?"Ricette con questa voce o i suoi formulati":"Ricette con questo prodotto")+' · '+voci.length+'</h3>'+voci.slice(0,40).map(schedaHTML).join("")+
     (voci.length>40?'<p class="suggerimento">Mostrate le 40 più recenti.</p>':"")+'</div>':"")+
   '<div class="azioni-d"><button data-pd-rinomina>Rinomina…</button><button class="pericolo" data-pd-elimina>Elimina</button></div>'+
   '<div style="height:30px"></div></div>';
   mostraPannello($("#p-prodotto"));
+}
+/* v8.9 — VOCI CHE RAGGRUPPANO PIÙ FORMULATI (es. «Olio»: Albene, Oliocin…)
+   La voce tiene le informazioni comuni (dosi abituali, ultimo uso, ricette); ogni formulato
+   ha la sua scheda con etichetta e dati del Ministero. Il legame usa un codice, non il nome:
+   rinominare non lo rompe. */
+let RIT_GRUPPO=null;
+function idProd(p){if(!p.id)p.id=nuovoId();return p.id;}
+function gruppoDi(p){return p&&p.gruppo?(DB.prodotti||[]).find(x=>x.id===p.gruppo&&x!==p)||null:null;}
+function membriDi(g){
+  return g&&g.id?(DB.prodotti||[]).filter(x=>x.gruppo===g.id&&x!==g).sort((a,b)=>a.nome.localeCompare(b.nome,"it",{numeric:true})):[];
+}
+function usiUniti(ps,U){
+  const out={n:0,voci:[],dosi:{},ult:null,ultV:null,ultT:"",ultProprio:(U[norm(ps[0].nome)]||{}).ult||null};
+  ps.forEach(function(p){
+    const u=U[norm(p.nome)];if(!u)return;
+    u.voci.forEach(function(v){if(out.voci.indexOf(v)<0)out.voci.push(v);});
+    if(u.ultV&&u.ultT>out.ultT){out.ultT=u.ultT;out.ultV=u.ultV;}
+    if(u.ult&&(!out.ult||u.ult.t>out.ult.t))out.ult=Object.assign({nome:p.nome},u.ult);
+    Object.keys(u.dosi).forEach(function(k){
+      const d=u.dosi[k],o=out.dosi[k]||(out.dosi[k]={dose:d.dose,unita:d.unita,v:d.v,n:0,t:"",nomi:[]});
+      o.n+=d.n;if(d.t>o.t){o.t=d.t;o.v=d.v;}if(o.nomi.indexOf(p.nome)<0)o.nomi.push(p.nome);
+    });
+  });
+  out.n=out.voci.length;
+  return out;
+}
+/* uso da mostrare nella scheda: per una voce con formulati, l'insieme */
+function usiScheda(p,U){
+  U=U||usiProdotti();
+  const m=membriDi(p);
+  return m.length?usiUniti([p].concat(m),U):(U[norm(p.nome)]||{n:0,voci:[],dosi:{},ult:null});
+}
+function stileStato(q){return q&&q.min&&q.min.reg?(validoMin(q.min.stato)?"ok":"no"):"";}
+function formulatiHTML(p){
+  const g=gruppoDi(p);
+  if(g)return '<div class="sez grp-sez"><h3>Fa parte di</h3><button class="grp-padre" data-grp-padre="'+esc(g.id)+'"><span>'+esc(g.nome)+'</span><small>'+
+    membriDi(g).length+' formulati sotto la stessa voce · dosi e ricette comuni</small><span class="frecc">›</span></button></div>';
+  const m=membriDi(p),U=usiProdotti();
+  return '<div class="sez grp-sez"><h3>Formulati commerciali'+(m.length?' · '+m.length:"")+'</h3>'+
+    m.map(function(q){
+      const u=U[norm(q.nome)],st=stileStato(q);
+      const info=[q.nomeUff&&uffDiverso(q)?q.nomeUff:"",q.reg?"n. "+q.reg:"",q.min&&q.min.reg?q.min.stato:""].filter(Boolean).join(" · ");
+      const et=q.et&&q.et.letta?(q.et.data?"etichetta del "+dataIt(q.et.data):"etichetta letta"):"etichetta non letta";
+      return '<div class="grp-card'+(st?" "+st:"")+'"><button class="grp-apri" data-grp-apri="'+esc(q.nome)+'"><span class="gc-nome">'+esc(q.nome)+'</span>'+
+        (info?'<span class="gc-info">'+esc(info)+'</span>':"")+
+        '<span class="gc-info">'+esc(et)+(etichettaNuova(q)?' · <b>nuova del '+dataIt(q.min.etData)+'</b>':"")+(u&&u.n?' · '+u.n+(u.n===1?" ricetta":" ricette")+' con questo nome':"")+'</span></button>'+
+        '<button class="ri-x" data-grp-togli="'+esc(q.nome)+'" aria-label="Togli dalla voce">×</button></div>';
+    }).join("")+
+    '<div class="campo grp-agg"><label for="pd-grp-q">'+(m.length?"Aggiungi un altro formulato":"Più formulati sotto questo nome?")+'</label>'+
+      '<input type="text" id="pd-grp-q" placeholder="scrivi il nome, es. Oliocin" autocomplete="off"></div><div id="pd-grp-sugg"></div>'+
+    '<p class="suggerimento" style="margin-top:-6px">'+(m.length?"Ogni formulato ha la sua scheda con etichetta e dati del Ministero; qui restano dosi abituali, ultimo uso e ricette comuni a tutti."
+      :"Se con «"+esc(p.nome)+"» intendi più prodotti commerciali, aggiungili qui: diventano sottocartelle, ognuna con la sua etichetta.")+'</p></div>';
+}
+function disegnaSuggGruppo(){
+  const box=$("#pd-grp-sugg"),i=$("#pd-grp-q"),p=(DB.prodotti||[]).find(x=>x.nome===PD);if(!box||!i||!p)return;
+  const q=norm(i.value);
+  if(q.length<2){box.innerHTML="";return;}
+  const nostri=(DB.prodotti||[]).filter(x=>x!==p&&!(p.id&&x.gruppo===p.id)&&!membriDi(x).length&&
+    (norm(x.nome).indexOf(q)>=0||norm(x.nomeUff||"").indexOf(q)>=0)).slice(0,6);
+  const regNostri={};(DB.prodotti||[]).forEach(function(x){if(x.reg)regNostri[regNum(x.reg)]=1;});
+  const min=suggerimentiMin(i.value).filter(r=>!regNostri[regNum(r.reg)]).slice(0,6);
+  box.innerHTML='<div class="min-sugg">'+
+    (nostri.length?'<b>Nel tuo catalogo</b>'+nostri.map(x=>'<button data-grp-agg="'+esc(x.nome)+'"><span>'+esc(x.nome)+'</span><small>'+
+      esc([x.nomeUff&&uffDiverso(x)?x.nomeUff:"",x.reg?"n. "+x.reg:"",gruppoDi(x)?"ora in «"+gruppoDi(x).nome+"»":""].filter(Boolean).join(" · ")||"scheda esistente")+'</small></button>').join(""):"")+
+    (min.length?'<b>Dalla banca dati del Ministero</b>'+min.map(r=>'<button data-grp-min="'+esc(regNum(r.reg))+'"><span>'+esc(r.nome)+'</span><small>n. '+esc(regNum(r.reg))+' · '+esc(r.impresa)+
+      (validoMin(r.stato)?"":" · <i>"+esc(r.stato)+"</i>")+'</small></button>').join(""):"")+
+    '<button data-grp-nuova="'+esc(i.value.trim())+'"><span>+ Nuova scheda «'+esc(i.value.trim())+'»</span><small>prodotto che non è nell’elenco</small></button></div>';
+}
+function aggiungiAlGruppo(p,q){
+  const g=gruppoDi(q);
+  if(g&&g!==p&&!confirm("«"+q.nome+"» è già sotto «"+g.nome+"». Spostarlo sotto «"+p.nome+"»?"))return false;
+  q.gruppo=idProd(p);
+  if(!(q.categorie||[]).length&&(p.categorie||[]).length)q.categorie=p.categorie.slice();
+  return true;
 }
 /* v8.4 — DOSI ABITUALI: in cima alla scheda, la più usata per prima; quella toccata diventa la predefinita */
 function dosiAbituali(u){
@@ -4025,19 +4119,20 @@ function dosiAbituali(u){
 }
 function doseAbitualiHTML(p,u){
   const dosi=dosiAbituali(u),fissa=!!(p.doseFissa&&String(p.dose||"").trim());
-  const ultK=u.ult?[u.ult.dose,u.ult.unita||"",u.ult.v.modo||"",u.ult.v.base||""].join("|"):"";
+  const uP=u.ultProprio!==undefined?u.ultProprio:u.ult;
+  const ultK=uP?[uP.dose,uP.unita||"",uP.v.modo||"",uP.v.base||""].join("|"):"";
   const uguale=d=>String(d.dose)===String(p.dose||"")&&(d.unita||"")===(p.unita||"")&&(!p.doseRif||riferimentoDose(d.v)===p.doseRif);
   const sel=d=>fissa?uguale(d):d.k===ultK;
   const nSel=dosi.filter(sel).length;
   let stato;
   if(fissa)stato='<div class="ds-stato"><span><b>Predefinita: '+esc((p.dose+" "+(p.unita||"")).trim())+'</b>'+(p.doseRif?" "+esc(p.doseRif):"")+' · scelta da te, non cambia con le ricette nuove.</span>'+
-    (u.ult?'<button class="mini" data-pd-dose-segui>Segui l’ultima ricetta</button>':"")+'</div>';
-  else if(u.ult)stato='<div class="ds-stato"><span>Predefinita: quella dell’ultima ricetta. Tocca una dose per tenerla fissa.</span></div>';
+    (uP?'<button class="mini" data-pd-dose-segui>Segui l’ultima ricetta</button>':"")+'</div>';
+  else if(uP)stato='<div class="ds-stato"><span>Predefinita: quella dell’ultima ricetta. Tocca una dose per tenerla fissa.</span></div>';
   else stato="";
   return '<div class="sez ds-sez"><h3>Dosi abituali'+(dosi.length?' · '+dosi.length:"")+'</h3>'+
     (dosi.length?dosi.map(d=>'<button class="dose-sc'+(sel(d)?" on":"")+'" data-pd-dose="'+esc(d.k)+'" aria-pressed="'+(sel(d)?"true":"false")+'">'+
       '<span class="ds-radio" aria-hidden="true"></span><b>'+esc((d.dose+" "+d.unita).trim())+'</b><span class="ds-rif">'+esc(riferimentoDose(d.v))+'</span>'+
-      '<small>'+d.n+(d.n===1?" volta":" volte")+' · '+dataIt(d.v.data)+'</small></button>').join("")
+      '<small>'+d.n+(d.n===1?" volta":" volte")+' · '+dataIt(d.v.data)+(d.nomi&&d.nomi.some(x=>x!==p.nome)?' · '+esc(d.nomi.join(", ")):"")+'</small></button>').join("")
       :'<p class="suggerimento" style="margin:0 0 8px">Ancora nessuna dose nelle tue ricette.</p>')+
     stato+
     '<div class="campo ds-man'+(fissa&&!nSel?" on":"")+'"><label for="pd-dose">'+(dosi.length?"Oppure scrivi tu la dose predefinita":"Dose predefinita")+'</label>'+
@@ -4198,6 +4293,7 @@ function salvaNuovoProdotto(){
     if(NP.et&&NP.et.r){p.et=infoEt(NP.et.r,NP.et.pdf,null);p.et.cambi=[];conservaEtichetta(p.et.id,NP.et.pdf,NP.et.r);}
     DB.prodotti.push(p);
   }
+  if(NP.gruppo){const g=(DB.prodotti||[]).find(x=>x.id===NP.gruppo);if(g&&g!==p)aggiungiAlGruppo(g,p);}
   allineaMinistero();salva();NP=null;chiudiPannelli();disegnaProdotti();apriProdotto(p.nome);avviso("Scheda salvata nella Banca Dati");
 }
 /* ============================================================
@@ -4780,6 +4876,8 @@ function controlliRicetta(v){
   (v.prodotti||[]).filter(x=>x.nome).forEach(function(pr){
     const p=prodottoNoto(pr.nome);if(!p)return;
     const k=norm(p.nome);if(viste[k])return;viste[k]=1;
+    const mem=membriDi(p);
+    if(mem.length){out.push({t:p.nome+": voce che raggruppa "+mem.map(x=>x.nome).join(", ")+". I controlli sull’etichetta si fanno sul formulato: scrivilo nella ricetta se vuoi verificarlo."});return;}
     const auto=p.et&&p.et.letta&&!p.et.controllata?" (dati letti in automatico, non ancora controllati)":"";
     const revocato=!!(p.min&&p.min.reg&&!validoMin(p.min.stato));
     if(revocato){
@@ -4908,6 +5006,7 @@ function allineaMinistero(){
   if(!MIN)return;
   let cambiato=false;
   (DB.prodotti||[]).forEach(function(p){
+    if(membriDi(p).length)return;
     const m=recMin(p),r=m.r;
     if(!r){
       const amb=m.ambigui?m.ambigui.join(","):"";
@@ -5743,7 +5842,7 @@ $("#sez-prodotti").addEventListener("click",function(e){
   const t=e.target;
   const c=t.closest("[data-pcat]");if(c){CAT.cat=c.dataset.pcat;disegnaProdotti();return;}
   const o=t.closest("[data-pord]");if(o){CAT.ord=o.dataset.pord;disegnaProdotti();return;}
-  const d=t.closest("[data-pdett]");if(d){apriProdotto(d.dataset.pdett);return;}
+  const d=t.closest("[data-pdett]");if(d){RIT_GRUPPO=null;apriProdotto(d.dataset.pdett);return;}
   const np=t.closest("[data-np-apri]");if(np){nuovaSchedaProdotto(np.dataset.npNome||"");return;}
 });
 /* --- NUOVA SCHEDA PRODOTTO --- */
@@ -5772,15 +5871,34 @@ $("#p-nuovo-prod").addEventListener("input",function(e){
   if(e.target.id==="np-nome"){controllaDoppione();disegnaSuggMin(e.target,"np");}
   if(e.target.id==="np-uff"){controllaDoppione();disegnaSuggMin(e.target,"np");}
 });
-$("#p-prodotto").addEventListener("input",function(e){if(e.target.id==="pd-uff")disegnaSuggMin(e.target,"pd");});
+$("#p-prodotto").addEventListener("input",function(e){if(e.target.id==="pd-uff")disegnaSuggMin(e.target,"pd");if(e.target.id==="pd-grp-q")disegnaSuggGruppo();});
 /* --- SCHEDA PRODOTTO --- */
 function ridisegnaProdotto(){const pp=$("#p-prodotto"),sc=pp.scrollTop;apriProdotto(PD);pp.scrollTop=sc;}
 $("#p-prodotto").addEventListener("click",function(e){
   const t=e.target,p=(DB.prodotti||[]).find(x=>x.nome===PD);
   if(t.closest("[data-pd-chiudi]")){leggiProdotto();if(p&&p.impieghi&&p.impieghi.some(o=>!impiegoPieno(o))){p.impieghi=p.impieghi.filter(impiegoPieno);salva();}
+    const g=RIT_GRUPPO&&(DB.prodotti||[]).find(x=>x.id===RIT_GRUPPO);RIT_GRUPPO=null;
+    if(g){apriProdotto(g.nome);return;}
     chiudiPannelli();disegnaProdotti();return;}
   if(!p)return;
   const pm=t.closest("[data-pd-min]");if(pm){scegliMinPd(pm.dataset.pdMin);return;}
+  const ga=t.closest("[data-grp-apri]");if(ga){leggiProdotto();RIT_GRUPPO=idProd(p);salva();apriProdotto(ga.dataset.grpApri);return;}
+  const gp=t.closest("[data-grp-padre]");if(gp){leggiProdotto();const g=(DB.prodotti||[]).find(x=>x.id===gp.dataset.grpPadre);RIT_GRUPPO=null;if(g)apriProdotto(g.nome);return;}
+  const gt=t.closest("[data-grp-togli]");
+  if(gt){const q=(DB.prodotti||[]).find(x=>x.nome===gt.dataset.grpTogli);
+    if(q&&confirm("Togliere «"+q.nome+"» da «"+p.nome+"»? La sua scheda resta nel catalogo.")){delete q.gruppo;salva();ridisegnaProdotto();}return;}
+  const gg=t.closest("[data-grp-agg]");
+  if(gg){leggiProdotto();const q=(DB.prodotti||[]).find(x=>x.nome===gg.dataset.grpAgg);
+    if(q&&aggiungiAlGruppo(p,q)){salva();ridisegnaProdotto();avviso("«"+q.nome+"» aggiunto sotto «"+p.nome+"»");}return;}
+  const gm=t.closest("[data-grp-min]");
+  if(gm){leggiProdotto();const r=MIN&&MIN.perReg[gm.dataset.grpMin];if(!r)return;
+    let q=(DB.prodotti||[]).find(x=>x.nome===r.nome);
+    if(!q){q={nome:r.nome,nomeUff:r.nome,reg:regNum(r.reg),titolare:r.impresa||"",scadenza:r.scadenza||"",formulato:r.form||"",sa:r.sostanze?sostanzeMin(r):"",
+      usi:0,note:[],categorie:[],impieghi:[]};DB.prodotti.push(q);}
+    if(aggiungiAlGruppo(p,q)){allineaMinistero();salva();ridisegnaProdotto();avviso("«"+r.nome+"» aggiunto sotto «"+p.nome+"», con i dati del Ministero");}return;}
+  const gn=t.closest("[data-grp-nuova]");
+  if(gn){leggiProdotto();const nome=gn.dataset.grpNuova;if(!nome)return;
+    RIT_GRUPPO=idProd(p);salva();nuovaSchedaProdotto(nome);NP.gruppo=p.id;return;}
   if(t.closest("[data-et-carica]")){leggiProdotto();scegliEtichetta({tipo:"pd",nome:p.nome});return;}
   if(t.closest("[data-et-ok]")){leggiProdotto();if(p.et){p.et.controllata=oggiISO();salva();ridisegnaProdotto();avviso("Segnati come controllati");}return;}
   if(t.closest("[data-et-apri]")){
@@ -5792,12 +5910,12 @@ $("#p-prodotto").addEventListener("click",function(e){
     return;}
   const dk=t.closest("[data-pd-dose]");
   if(dk){
-    leggiProdotto();const u=usiProdotti()[norm(p.nome)]||{dosi:{}},d=(u.dosi||{})[dk.dataset.pdDose];if(!d)return;
+    leggiProdotto();const u=usiScheda(p),d=(u.dosi||{})[dk.dataset.pdDose];if(!d)return;
     p.dose=d.dose;p.unita=d.unita||"";p.doseRif=riferimentoDose(d.v);p.doseFissa=true;
     salva();ridisegnaProdotto();avviso("Dose predefinita: "+(d.dose+" "+(d.unita||"")).trim()+(p.doseRif?" "+p.doseRif:""));return;}
   if(t.closest("[data-pd-dose-segui]")){
-    leggiProdotto();const u=usiProdotti()[norm(p.nome)]||{};
-    p.doseFissa=false;p.doseRif="";if(u.ult){p.dose=u.ult.dose;p.unita=u.ult.unita||"";}
+    leggiProdotto();const u=usiScheda(p),uP=u.ultProprio!==undefined?u.ultProprio:u.ult;
+    p.doseFissa=false;p.doseRif="";if(uP){p.dose=uP.dose;p.unita=uP.unita||"";}
     salva();ridisegnaProdotto();avviso("La dose predefinita segue l’ultima ricetta");return;}
   if(t.closest("[data-pd-imp-agg]")){leggiProdotto();p.impieghi=p.impieghi||[];p.impieghi.push({});salva();ridisegnaProdotto();
     const l=$$('#p-prodotto [data-ik="col"]'),u=l[l.length-1];if(u)u.focus();return;}
@@ -5815,7 +5933,9 @@ $("#p-prodotto").addEventListener("click",function(e){
   if(nx){leggiProdotto();p.note.splice(+nx.dataset.pdNotaX,1);salva();ridisegnaProdotto();return;}
   if(t.closest("[data-pd-rinomina]")){leggiProdotto();apriImp("prodotto",p.nome);return;}
   if(t.closest("[data-pd-elimina]")){
-    if(confirm("Togliere «"+p.nome+"» dal catalogo? Le ricette già salvate non cambiano.")){
+    const mem=membriDi(p);
+    if(confirm("Togliere «"+p.nome+"» dal catalogo? Le ricette già salvate non cambiano."+(mem.length?"\n\nI "+mem.length+" formulati che raggruppa ("+mem.map(x=>x.nome).join(", ")+") restano nel catalogo come schede singole.":""))){
+      mem.forEach(function(x){delete x.gruppo;});
       DB.prodotti=DB.prodotti.filter(x=>x!==p);salva();chiudiPannelli();disegnaProdotti();avviso("Prodotto tolto dal catalogo");}
     return;
   }
