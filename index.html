@@ -1307,6 +1307,19 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 .grp-agg{margin-top:6px}
 #pd-grp-sugg .min-sugg{margin-top:-6px}
 .cc-grp{color:var(--oliva)}
+/* ============ v9.0 — CATEGORIE CREATE DA TE ============ */
+.chip.piu{border:1px dashed var(--acc);background:transparent;color:var(--acc);font-weight:600}
+.chip.piu.on{background:var(--acc);border-style:solid;color:#fff}
+.chip.mia:not(.on){border-color:var(--c,var(--riga-forte))}
+.catg-box{border:1px solid var(--riga);border-radius:12px;background:var(--carta-2);padding:12px;margin:4px 0 12px}
+.catg-tit{font-size:15px;font-weight:650;margin-bottom:8px}
+.catg-riga{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dotted var(--riga)}
+.catg-riga .pallino{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.catg-riga input{flex:1;min-width:0;padding:7px 8px;font-size:16px;background:transparent;border:1px solid transparent;border-radius:8px}
+.catg-riga input:focus{outline:none;border-color:var(--acc);background:var(--carta)}
+.catg-riga .n{font-size:12px;color:var(--inchiostro-2);white-space:nowrap}
+.catg-box .mini{margin-top:10px}
+.cat-altro-b{margin-top:6px}
 </style>
 </head>
 <body>
@@ -2457,7 +2470,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.9 — 12/12/2026";
+const VERSIONE_APP="v9.0 — 12/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3899,11 +3912,90 @@ const TINTE_CAT={"Insetticida":"#8C1D2F","Acaricida":"#9C3A5B","Fungicida":"#2F6
   "Insetti utili":"#4A5D3A","Confusione sessuale":"#5B3A6E","Olio":"#7A5A28","Concime fogliare":"#3E6E8C",
   "Concime radicale":"#2E5A73","Correttore":"#5D6660","Biostimolante":"#5E7F37","Biostimolante microbico":"#6B8E3A",
   "Diserbante":"#B4571E","Altro":"#5D6660"};
-let CAT={q:"",cat:"",ord:"az"};
+let CAT={q:"",cat:"",ord:"az",gest:false};
 let PD=null;   // nome del prodotto aperto nella scheda
-function catDi(p){return (p.categorie||[]).filter(c=>CATEGORIE_PRODOTTO.indexOf(c)>=0);}
+/* v9.0 — categorie create dall'agronomo: si aggiungono a quelle fisse, in ordine alfabetico prima di «Altro».
+   Stanno in DB.catProd [{nome,tinta,creata}] e viaggiano con l'archivio. */
+const TINTE_CAT_MIE=["#3A6E6A","#7D5A8C","#8C6E1D","#4B5E8C","#8C4B4B","#5A7A5A","#6E4B3A","#2F5F7A","#8A5A2B","#556B2F"];
+let CAT_NUOVA=null;   // dove è aperto il campo «nuova categoria»: "pd:<nome prodotto>" oppure "np"
+function catMie(){if(!Array.isArray(DB.catProd))DB.catProd=[];return DB.catProd;}
+function catMia(n){return catMie().find(c=>c.nome===n)||null;}
+function catProdotto(){
+  const mie=catMie().map(c=>c.nome).sort((a,b)=>a.localeCompare(b,"it",{numeric:true}));
+  return CATEGORIE_PRODOTTO.filter(c=>c!=="Altro").concat(mie,["Altro"]);
+}
+function tintaCat(c){return TINTE_CAT[c]||(catMia(c)||{}).tinta||"#5D6660";}
+function nomeCatPulito(n){return String(n||"").replace(/\s+/g," ").trim();}
+function catEsistente(n){const k=norm(n);return k?(catProdotto().find(c=>norm(c)===k)||""):"";}
+function prodottiInCat(n){return (DB.prodotti||[]).filter(p=>(p.categorie||[]).indexOf(n)>=0).length;}
+/* crea la categoria (se c'è già, restituisce quella); i prodotti in «Altro» con la stessa specifica passano alla nuova */
+function creaCatProd(n){
+  n=nomeCatPulito(n);
+  if(!n||!norm(n))return {nome:"",nuova:false,spostati:0};
+  const g=catEsistente(n);if(g)return {nome:g,nuova:false,spostati:0};
+  n=n.charAt(0).toUpperCase()+n.slice(1);
+  catMie().push({nome:n,tinta:TINTE_CAT_MIE[catMie().length%TINTE_CAT_MIE.length],creata:Date.now()});
+  let sp=0;
+  (DB.prodotti||[]).forEach(function(p){
+    const c=p.categorie||[],i=c.indexOf("Altro");
+    if(i<0||norm(p.categoriaAltro)!==norm(n))return;
+    if(c.indexOf(n)>=0)c.splice(i,1);else c.splice(i,1,n);
+    p.categoriaAltro="";sp++;
+  });
+  salva();
+  return {nome:n,nuova:true,spostati:sp};
+}
+function rinominaCatProd(vecchio,nuovo){
+  const c=catMia(vecchio);nuovo=nomeCatPulito(nuovo);
+  if(!c||!nuovo||nuovo===vecchio)return false;
+  const g=catEsistente(nuovo);
+  if(g&&g!==vecchio){avviso("Esiste già la categoria «"+g+"»");return false;}
+  c.nome=nuovo;
+  (DB.prodotti||[]).forEach(function(p){const i=(p.categorie||[]).indexOf(vecchio);if(i>=0)p.categorie[i]=nuovo;});
+  if(CAT.cat===vecchio)CAT.cat=nuovo;
+  salva();return true;
+}
+function eliminaCatProd(n){
+  DB.catProd=catMie().filter(c=>c.nome!==n);
+  (DB.prodotti||[]).forEach(function(p){if(p.categorie)p.categorie=p.categorie.filter(x=>x!==n);});
+  if(CAT.cat===n)CAT.cat="";
+  salva();
+}
+function avvisoCatCreata(r){
+  avviso(r.nuova?"Categoria «"+r.nome+"» creata"+(r.spostati?" · "+r.spostati+(r.spostati===1?" prodotto spostato":" prodotti spostati")+" da «Altro»":"")
+    :"La categoria «"+r.nome+"» c’è già");
+}
+/* chip delle categorie nella scheda prodotto (pr: "pd" scheda esistente, "np" nuova scheda) */
+function catSchedaHTML(p,pr){
+  const aperto=pr==="np"?CAT_NUOVA==="np":CAT_NUOVA==="pd:"+p.nome;
+  return '<div class="sez"><h3>Categorie</h3><div class="pd-cats">'+
+    catProdotto().map(function(c){const mia=!!catMia(c);
+      return '<button class="chip'+(mia?" mia":"")+(p.categorie.indexOf(c)>=0?" on":"")+'" data-'+pr+'-cat="'+esc(c)+'"'+(mia?' style="--c:'+tintaCat(c)+'"':"")+'>'+esc(c)+'</button>';}).join("")+
+    (aperto?"":'<button class="chip piu" data-catn-apri="'+pr+'">+ Nuova categoria</button>')+'</div>'+
+    (aperto?'<div class="aggiungi-cat"><input type="text" id="catn-q" placeholder="Nome della nuova categoria" autocomplete="off" enterkeyhint="done">'+
+      '<button data-catn-crea="'+pr+'">Crea</button></div><button class="mini" data-catn-x style="margin-top:8px">Annulla</button>'+
+      '<p class="suggerimento">La categoria nuova si aggiunge a tutte le schede e si sceglie subito per questo prodotto. Le rinomini o le togli dalla Banca Dati, con «+ Categoria».</p>':"")+
+    (p.categorie.indexOf("Altro")>=0?'<div class="campo" style="margin-top:10px"><label for="'+pr+'-altro">Specifica categoria</label><input type="text" id="'+pr+'-altro" data-pd="categoriaAltro" value="'+esc(p.categoriaAltro||"")+'" placeholder="Scrivi la categoria"></div>'+
+      '<button class="mini cat-altro-b" data-catn-altro="'+pr+'">Trasformala in una categoria</button>':"")+
+    '</div>';
+}
+/* riquadro della Banca Dati: le tue categorie, da creare, rinominare (tocca il nome e scrivi) o togliere */
+function gestioneCatHTML(){
+  const l=catMie().slice().sort((a,b)=>a.nome.localeCompare(b.nome,"it",{numeric:true}));
+  return '<div class="catg-box"><div class="catg-tit">Le tue categorie</div>'+
+    (l.length?l.map(function(c){const n=prodottiInCat(c.nome);
+      return '<div class="catg-riga" style="--c:'+c.tinta+'"><span class="pallino"></span>'+
+        '<input type="text" value="'+esc(c.nome)+'" data-catg-nome="'+esc(c.nome)+'" aria-label="Nome della categoria" autocomplete="off" enterkeyhint="done">'+
+        '<span class="n">'+n+(n===1?" prodotto":" prodotti")+'</span><button class="ri-x" data-catg-x="'+esc(c.nome)+'" aria-label="Togli la categoria">×</button></div>';}).join("")
+      :'<p class="suggerimento" style="margin:0 0 4px">Non hai ancora categorie tue: scrivi qui sotto il nome della prima.</p>')+
+    '<div class="aggiungi-cat"><input type="text" id="catg-q" placeholder="Nome della nuova categoria" autocomplete="off" enterkeyhint="done"><button data-catg-crea>Crea</button></div>'+
+    '<p class="suggerimento">Le categorie fisse (Insetticida, Fungicida…) restano; le tue compaiono in ogni scheda prodotto, prima di «Altro». Per rinominarne una tocca il nome e scrivi. '+
+      'Se crei una categoria con lo stesso nome scritto in «Altro» su alcuni prodotti, quei prodotti passano da soli alla categoria nuova.</p>'+
+    '<button class="mini" data-catg-chiudi>Chiudi</button></div>';
+}
+function catDi(p){const l=catProdotto();return (p.categorie||[]).filter(c=>l.indexOf(c)>=0);}
 function nomeCat(p,c){return c==="Altro"?(p.categoriaAltro||"Altro"):c;}
-function tintaProd(p){const c=catDi(p)[0];return c?TINTE_CAT[c]:"";}
+function tintaProd(p){const c=catDi(p)[0];return c?tintaCat(c):"";}
 /* uso dei prodotti nelle ricette: in quante, l'ultima, le dosi usate con il loro riferimento (1000 litri, ettaro…) */
 function usiProdotti(){
   const m={};
@@ -3972,7 +4064,7 @@ function disegnaProdotti(){
   else if(!CAT.cat&&CAT.ord==="az"&&!parole.length){
     // il catalogo completo è diviso per categoria: ogni prodotto sta nella sua prima categoria
     const g={};sel.forEach(function(p){const c=catDi(p)[0]||"_senza";(g[c]=g[c]||[]).push(p);});
-    corpo=CATEGORIE_PRODOTTO.concat(["_senza"]).filter(c=>g[c]).map(c=>intestazioneSez(c==="_senza"?"Da classificare":c,g[c].length,TINTE_CAT[c])+
+    corpo=catProdotto().concat(["_senza"]).filter(c=>g[c]).map(c=>intestazioneSez(c==="_senza"?"Da classificare":c,g[c].length,c==="_senza"?"":tintaCat(c))+
       '<div class="cat-griglia">'+g[c].map(card).join("")+'</div>').join("");
   }
   else corpo='<div class="cat-griglia">'+sel.map(card).join("")+'</div>';
@@ -3980,10 +4072,11 @@ function disegnaProdotti(){
     '<button class="b-menu forte np-b" data-np-apri style="--c:var(--sanguigna)"><span><span class="bm-t">Nuova scheda prodotto</span>'+
       '<span class="bm-s">Registrazione, impieghi in etichetta, carenza, modo d’azione</span></span></button>'+
     '<div class="riga-f" style="margin-bottom:6px">'+
+      '<button class="chip piu'+(CAT.gest?" on":"")+'" data-catg-apri>+ Categoria</button>'+
       '<button class="chip'+(CAT.cat?"":" on")+'" data-pcat="">Tutti<span class="n">'+trovati.length+'</span></button>'+
-      CATEGORIE_PRODOTTO.filter(c=>nCat[c]||CAT.cat===c).map(c=>'<button class="chip col'+(CAT.cat===c?" on":"")+'" data-pcat="'+esc(c)+'" style="--c:'+TINTE_CAT[c]+'"><span class="pallino"></span>'+esc(c)+'<span class="n">'+(nCat[c]||0)+'</span></button>').join("")+
+      catProdotto().filter(c=>nCat[c]||CAT.cat===c).map(c=>'<button class="chip col'+(CAT.cat===c?" on":"")+'" data-pcat="'+esc(c)+'" style="--c:'+tintaCat(c)+'"><span class="pallino"></span>'+esc(c)+'<span class="n">'+(nCat[c]||0)+'</span></button>').join("")+
       (nSenza||CAT.cat==="_senza"?'<button class="chip'+(CAT.cat==="_senza"?" on":"")+'" data-pcat="_senza">Da classificare<span class="n">'+nSenza+'</span></button>':"")+
-    '</div>'+
+    '</div>'+(CAT.gest?gestioneCatHTML():"")+
     '<div class="cat-ord"><div class="segm"><button data-pord="az" class="'+(CAT.ord==="az"?"on":"")+'">A–Z</button><button data-pord="uso" class="'+(CAT.ord==="uso"?"on":"")+'">Più usati</button></div>'+
       '<span class="cat-n">'+sel.length+(sel.length===1?" prodotto":" prodotti")+'</span></div>'+
     corpo+
@@ -4026,8 +4119,7 @@ function apriProdotto(nome){
     '<datalist id="l-form-pd">'+FORMULATI().map(f=>'<option value="'+esc(f)+'">').join("")+'</datalist></div>'+
   campiFito(p,"pd"))+
   (voce||padre?"":formulatiHTML(p))+
-  '<div class="sez"><h3>Categorie</h3><div class="pd-cats">'+CATEGORIE_PRODOTTO.map(c=>'<button class="chip'+(p.categorie.indexOf(c)>=0?" on":"")+'" data-pd-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
-    (p.categorie.indexOf("Altro")>=0?'<div class="campo" style="margin-top:10px"><label for="pd-altro">Specifica categoria</label><input type="text" id="pd-altro" data-pd="categoriaAltro" value="'+esc(p.categoriaAltro||"")+'" placeholder="Scrivi la categoria"></div>':"")+'</div>'+
+  catSchedaHTML(p,"pd")+
   '<div class="sez"><h3>Note</h3>'+
     (ne?'<div class="campo"><label>Nota automatica (da «Note sui prodotti»)</label><textarea data-pd-auto style="min-height:60px">'+esc(ne.t)+'</textarea></div>':"")+
     (p.note.length?p.note.map((t,i)=>'<div class="pd-nota"><textarea data-pd-nota="'+i+'" aria-label="Nota '+(i+1)+'">'+esc(t)+'</textarea><button class="ri-x" data-pd-nota-x="'+i+'" aria-label="Togli la nota">×</button></div>').join("")
@@ -4220,7 +4312,7 @@ function leggiCampiProdotto(root,p){
 /* --- NUOVA SCHEDA PRODOTTO: bozza, entra nel catalogo solo con «Salva» --- */
 let NP=null;
 function nuovaSchedaProdotto(nome){
-  NP={nome:String(nome||"").replace(/\s+/g," ").trim(),usi:0,note:[""],categorie:[],impieghi:[{}],et:null};
+  NP={nome:String(nome||"").replace(/\s+/g," ").trim(),usi:0,note:[""],categorie:[],impieghi:[{}],et:null};CAT_NUOVA=null;
   CAMPI_FITO.forEach(function(k){NP[k]="";});
   if(CAT.cat&&CAT.cat!=="_senza")NP.categorie=[CAT.cat];
   disegnaNuovoProdotto();
@@ -4242,8 +4334,7 @@ function disegnaNuovoProdotto(){
       selUnita('data-pd="unita"',p.unita)+'</div></div></div>'+
     '<datalist id="np-l-form">'+FORMULATI().map(f=>'<option value="'+esc(f)+'">').join("")+'</datalist>'+
     '<p class="suggerimento" style="margin-top:-6px">La dose proposta compare in rosso, da confermare, quando scrivi il prodotto in una ricetta.</p></div>'+
-  '<div class="sez"><h3>Categorie</h3><div class="pd-cats">'+CATEGORIE_PRODOTTO.map(c=>'<button class="chip'+(p.categorie.indexOf(c)>=0?" on":"")+'" data-np-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
-    (p.categorie.indexOf("Altro")>=0?'<div class="campo" style="margin-top:10px"><label for="np-altro">Specifica categoria</label><input type="text" id="np-altro" data-pd="categoriaAltro" value="'+esc(p.categoriaAltro||"")+'" placeholder="Scrivi la categoria"></div>':"")+'</div>'+
+  catSchedaHTML(p,"np")+
   campiFito(p,"np")+
   '<div class="sez"><h3>Note</h3>'+
     p.note.map((t,i)=>'<div class="pd-nota"><textarea data-pd-nota="'+i+'" aria-label="Nota '+(i+1)+'" placeholder="miscibilità, equivalenze, osservazioni in campo">'+esc(t)+'</textarea>'+
@@ -5842,9 +5933,67 @@ $("#sez-prodotti").addEventListener("click",function(e){
   const t=e.target;
   const c=t.closest("[data-pcat]");if(c){CAT.cat=c.dataset.pcat;disegnaProdotti();return;}
   const o=t.closest("[data-pord]");if(o){CAT.ord=o.dataset.pord;disegnaProdotti();return;}
-  const d=t.closest("[data-pdett]");if(d){RIT_GRUPPO=null;apriProdotto(d.dataset.pdett);return;}
+  if(t.closest("[data-catg-apri]")){CAT.gest=!CAT.gest;disegnaProdotti();if(CAT.gest&&!catMie().length)setTimeout(function(){const i=$("#catg-q");if(i)i.focus();},60);return;}
+  if(t.closest("[data-catg-chiudi]")){CAT.gest=false;disegnaProdotti();return;}
+  if(t.closest("[data-catg-crea]")){creaDaCatalogo();return;}
+  const gx=t.closest("[data-catg-x]");
+  if(gx){const n=gx.dataset.catgX,k=prodottiInCat(n);
+    if(!confirm("Togliere la categoria «"+n+"»?"+(k?" "+k+(k===1?" prodotto la perde":" prodotti la perdono")+", ma restano nella Banca Dati con le altre categorie.":"")))return;
+    eliminaCatProd(n);disegnaProdotti();avviso("Categoria «"+n+"» tolta");return;}
+  const d=t.closest("[data-pdett]");if(d){RIT_GRUPPO=null;CAT_NUOVA=null;apriProdotto(d.dataset.pdett);return;}
   const np=t.closest("[data-np-apri]");if(np){nuovaSchedaProdotto(np.dataset.npNome||"");return;}
 });
+function creaDaCatalogo(){
+  const i=$("#catg-q"),v=i?i.value:"";
+  if(!nomeCatPulito(v)){avviso("Scrivi il nome della categoria");if(i)i.focus();return;}
+  const r=creaCatProd(v);if(!r.nome){avviso("Scrivi un nome con lettere o numeri");return;}
+  disegnaProdotti();avvisoCatCreata(r);
+}
+/* ridisegna il catalogo senza far perdere il campo su cui stai scrivendo */
+function ridisegnaCatalogo(){
+  const a=document.activeElement,box=$("#cat-corpo");
+  let sel=null,val="",pos=null;
+  if(a&&a.tagName==="INPUT"&&box.contains(a)){
+    sel=a.id?"#"+a.id:(a.dataset.catgNome!=null?'[data-catg-nome="'+CSS.escape(a.dataset.catgNome)+'"]':null);
+    val=a.value;try{pos=[a.selectionStart,a.selectionEnd];}catch(e){}
+  }
+  disegnaProdotti();
+  if(sel){const b=box.querySelector(sel);if(b){b.value=val;b.focus();if(pos)try{b.setSelectionRange(pos[0],pos[1]);}catch(e){}}}
+}
+function rinominaDaCatalogo(inp){
+  const vecchio=inp.dataset.catgNome,nuovo=nomeCatPulito(inp.value);
+  if(!nuovo){inp.value=vecchio;return;}
+  if(nuovo===vecchio)return;
+  if(rinominaCatProd(vecchio,nuovo)){
+    inp.dataset.catgNome=nuovo;inp.value=nuovo;
+    const x=inp.parentNode.querySelector("[data-catg-x]");if(x)x.dataset.catgX=nuovo;
+    avviso("Categoria rinominata in «"+nuovo+"»");
+    setTimeout(ridisegnaCatalogo,350);
+  }else inp.value=vecchio;
+}
+$("#sez-prodotti").addEventListener("change",function(e){if(e.target.matches("[data-catg-nome]"))rinominaDaCatalogo(e.target);});
+$("#sez-prodotti").addEventListener("keydown",function(e){
+  if(e.key!=="Enter")return;
+  if(e.target.id==="catg-q"){e.preventDefault();creaDaCatalogo();}
+  else if(e.target.matches("[data-catg-nome]")){e.preventDefault();e.target.blur();}
+});
+/* --- CATEGORIE NUOVE DALLA SCHEDA PRODOTTO --- */
+function aggiungiCatA(obj,n){obj.categorie=obj.categorie||[];if(n&&obj.categorie.indexOf(n)<0)obj.categorie.push(n);}
+/* «Rendi … una categoria»: la specifica scritta in «Altro» diventa una categoria vera */
+function altroInCat(obj,r){
+  if(!r.nome)return;
+  const c=obj.categorie||[],i=c.indexOf("Altro");
+  if(i>=0&&norm(obj.categoriaAltro)===norm(r.nome)){if(c.indexOf(r.nome)>=0)c.splice(i,1);else c.splice(i,1,r.nome);obj.categoriaAltro="";}
+  else aggiungiCatA(obj,r.nome);
+}
+function creaCatDaScheda(pr){
+  const i=$("#catn-q"),v=i?i.value:"";
+  if(!nomeCatPulito(v)){avviso("Scrivi il nome della categoria");if(i)i.focus();return null;}
+  const r=creaCatProd(v);if(!r.nome){avviso("Scrivi un nome con lettere o numeri");return null;}
+  return r;
+}
+$("#p-prodotto").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="catn-q"){e.preventDefault();const b=$("#p-prodotto [data-catn-crea]");if(b)b.click();}});
+$("#p-nuovo-prod").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="catn-q"){e.preventDefault();const b=$("#p-nuovo-prod [data-catn-crea]");if(b)b.click();}});
 /* --- NUOVA SCHEDA PRODOTTO --- */
 $("#p-nuovo-prod").addEventListener("click",function(e){
   const t=e.target;if(!NP)return;
@@ -5858,6 +6007,13 @@ $("#p-nuovo-prod").addEventListener("click",function(e){
     return;}
   const es=t.closest("[data-np-esist]");
   if(es){leggiNP();if(bozzaScritta()&&!confirm("Aprire la scheda esistente? I dati scritti qui non vengono salvati."))return;NP=null;apriProdotto(es.dataset.npEsist);return;}
+  if(t.closest("[data-catn-apri]")){leggiNP();CAT_NUOVA="np";ridisegnaNP("#catn-q");return;}
+  if(t.closest("[data-catn-x]")){leggiNP();CAT_NUOVA=null;ridisegnaNP();return;}
+  if(t.closest("[data-catn-crea]")){leggiNP();const r=creaCatDaScheda("np");if(!r)return;
+    aggiungiCatA(NP,r.nome);CAT_NUOVA=null;ridisegnaNP();avvisoCatCreata(r);return;}
+  if(t.closest("[data-catn-altro]")){leggiNP();if(!norm(NP.categoriaAltro)){avviso("Scrivi prima il nome nella casella «Specifica categoria»");return;}
+    const r=creaCatProd(NP.categoriaAltro);if(!r.nome)return;
+    altroInCat(NP,r);ridisegnaNP();avvisoCatCreata(r);return;}
   const c=t.closest("[data-np-cat]");
   if(c){leggiNP();const k=c.dataset.npCat,i=NP.categorie.indexOf(k);
     if(i>=0){NP.categorie.splice(i,1);if(k==="Altro")NP.categoriaAltro="";}else NP.categorie.push(k);
@@ -5923,6 +6079,13 @@ $("#p-prodotto").addEventListener("click",function(e){
   if(ix){leggiProdotto();const k=+ix.dataset.pdImpX,o=(p.impieghi||[])[k];
     if(o&&impiegoPieno(o)&&!confirm("Togliere questo impiego dalla scheda?"))return;
     p.impieghi.splice(k,1);salva();ridisegnaProdotto();return;}
+  if(t.closest("[data-catn-apri]")){leggiProdotto();CAT_NUOVA="pd:"+p.nome;ridisegnaProdotto();const i=$("#catn-q");if(i)i.focus();return;}
+  if(t.closest("[data-catn-x]")){leggiProdotto();CAT_NUOVA=null;ridisegnaProdotto();return;}
+  if(t.closest("[data-catn-crea]")){leggiProdotto();const r=creaCatDaScheda("pd");if(!r)return;
+    aggiungiCatA(p,r.nome);CAT_NUOVA=null;salva();ridisegnaProdotto();avvisoCatCreata(r);return;}
+  if(t.closest("[data-catn-altro]")){leggiProdotto();if(!norm(p.categoriaAltro)){avviso("Scrivi prima il nome nella casella «Specifica categoria»");return;}
+    const r=creaCatProd(p.categoriaAltro);if(!r.nome)return;
+    altroInCat(p,r);salva();ridisegnaProdotto();avvisoCatCreata(r);return;}
   const c=t.closest("[data-pd-cat]");
   if(c){leggiProdotto();const k=c.dataset.pdCat,i=p.categorie.indexOf(k);
     if(i>=0){p.categorie.splice(i,1);if(k==="Altro")p.categoriaAltro="";}else p.categorie.push(k);
@@ -6669,6 +6832,9 @@ function migra(){
   DB.voci.forEach(function(v){if(v.cartelle!==undefined)v.cartelle=Array.isArray(v.cartelle)?v.cartelle.filter(id=>cartella(id)):[];});
   if(!DB.colture.some(c=>c.id===S.coltura))S.coltura=(DB.colture[0]||{}).id||"ara";
   DB.segni=(DB.segni&&typeof DB.segni==="object")?DB.segni:{};
+  // v9.0: categorie dei prodotti create da te
+  DB.catProd=Array.isArray(DB.catProd)?DB.catProd.filter(c=>c&&nomeCatPulito(c.nome)):[];
+  DB.catProd.forEach(function(c,i){c.nome=nomeCatPulito(c.nome);if(!c.tinta)c.tinta=TINTE_CAT_MIE[i%TINTE_CAT_MIE.length];});
   aggiornaTitoliAuto();
   if(!DB.menuApertoTuttiModi){
     const cm=cfg().menu;
