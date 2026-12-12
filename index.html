@@ -1287,6 +1287,11 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 .f-azv .f-v{padding:3px 0 3px 4px}
 .f-azv .f-x{margin-left:0;padding:2px 7px 2px 3px;font-size:18px}
 #p-ricetta .foglio #r-az{min-width:7.5em}
+/* ============ v8.8 — NOME AUTENTICO ============ */
+.nome-uff{font-size:13.5px;color:var(--inchiostro-2);margin:-2px 0 6px}
+.nome-uff b{color:var(--inchiostro);font-weight:650;letter-spacing:.02em}
+.cc-uff{display:block;font-size:11.5px;color:var(--inchiostro-2);margin:-1px 0 3px;letter-spacing:.02em}
+#pd-min .min-sugg{margin-top:-6px}
 </style>
 </head>
 <body>
@@ -2437,7 +2442,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.7 — 11/12/2026";
+const VERSIONE_APP="v8.8 — 12/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3918,7 +3923,7 @@ function cardProdotto(p,u){
   const top=cats.map(c=>nomeCat(p,c)).concat(p.formulato?[p.formulato]:[]).join(" · ")||"da classificare";
   return '<button class="cat-card'+(cats.length?"":" senza-cat")+'" data-pdett="'+esc(p.nome)+'"'+(tinta?' style="--c:'+tinta+'"':"")+'>'+
     '<span class="cc-top">'+esc(top)+'</span>'+
-    '<span class="cc-nome">'+esc(p.nome)+'</span>'+
+    '<span class="cc-nome">'+esc(p.nome)+'</span>'+(uffDiverso(p)?'<span class="cc-uff">'+esc(p.nomeUff)+'</span>':"")+
     (p.sa?'<span class="cc-sa">'+esc(p.sa)+'</span>':"")+dose+
     (note.length?'<span class="cc-nota">'+esc(note[0])+(note.length>1?' (+'+(note.length-1)+')':"")+'</span>':"")+
     (p.min&&p.min.reg&&!validoMin(p.min.stato)?'<span class="cc-scad">'+esc(p.min.stato)+'</span>':scadutoProd(p)?'<span class="cc-scad">Validit\u00e0 superata il '+dataIt(p.scadenza)+'</span>':"")+
@@ -3935,7 +3940,7 @@ function disegnaProdotti(){
   const U=usiProdotti(),q=norm(CAT.q),parole=q?q.split(" "):[];
   const trovati=tutti.filter(function(p){
     if(!parole.length)return true;
-    const t=norm([p.nome,p.sa,p.formulato,catDi(p).map(c=>nomeCat(p,c)).join(" "),noteDelProdotto(p).join(" "),
+    const t=norm([p.nome,p.nomeUff,p.sa,p.formulato,catDi(p).map(c=>nomeCat(p,c)).join(" "),noteDelProdotto(p).join(" "),
       p.reg,p.titolare,p.moa,(p.impieghi||[]).map(o=>[o.col,o.avv].join(" ")).join(" ")].join(" "));
     return parole.every(w=>t.indexOf(w)>=0);
   });
@@ -3984,6 +3989,7 @@ function apriProdotto(nome){
   '<div class="wrap"><div class="testata" style="border-color:'+tinta+'">'+
     '<div class="tipo-d" style="color:'+tinta+'">'+esc(cats.length?cats.map(c=>nomeCat(p,c)).join(" · "):"Da classificare")+(p.formulato?' · '+esc(p.formulato):"")+'</div>'+
     '<h2>'+esc(p.nome)+'</h2>'+
+    (uffDiverso(p)?'<div class="nome-uff">In etichetta: <b>'+esc(p.nomeUff)+'</b></div>':"")+
     (p.sa?'<div style="font-family:var(--serif);font-style:italic;font-size:16px;color:var(--inchiostro-2);margin-top:-4px">'+esc(p.sa)+'</div>':"")+
     '<dl class="dati">'+(p.reg?'<dt>Registrazione</dt><dd>n. '+esc(p.reg)+'</dd>':"")+
     (p.scadenza?'<dt>Valido fino al</dt><dd>'+dataIt(p.scadenza)+'</dd>':"")+
@@ -3993,6 +3999,9 @@ function apriProdotto(nome){
   doseAbitualiHTML(p,u)+
   etichettaHTML(p,"pd")+
   '<div class="sez"><h3>Scheda</h3>'+
+    '<div class="campo"><label for="pd-uff">Nome autentico, come in etichetta</label><input type="text" id="pd-uff" data-pd="nomeUff" value="'+esc(p.nomeUff||"")+'" placeholder="es. MOVENTO 48 SC" autocomplete="off"></div>'+
+    '<div id="pd-min"></div>'+
+    '<p class="suggerimento" style="margin-top:-6px">In alto resta il nome che usi tu (lo cambi con «Rinomina…»). Questo serve a riconoscere il prodotto nell’etichetta e nella banca dati del Ministero: scrivi e scegli dall’elenco.</p>'+
     '<div class="campo"><label for="pd-sa">Sostanza attiva / composizione</label><input type="text" id="pd-sa" data-pd="sa" value="'+esc(p.sa||"")+'" placeholder="dall’etichetta"></div>'+
     '<div class="campo"><label for="pd-form">Formulato</label><input type="text" id="pd-form" data-pd="formulato" list="l-form-pd" value="'+esc(p.formulato||"")+'" placeholder="WG, SL…"></div>'+
     '<datalist id="l-form-pd">'+FORMULATI().map(f=>'<option value="'+esc(f)+'">').join("")+'</datalist></div>'+
@@ -4051,10 +4060,14 @@ function leggiProdotto(){
    pericoli e impieghi in etichetta (coltura, avversità, dose, carenza, n. max).
    Tutto è scritto dall'agronomo: l'app non propone dosi né carenze.
    ============================================================ */
-const CAMPI_FITO=["sa","formulato","dose","unita","categoriaAltro","reg","titolare","scadenza","urlEtichetta","moa","rientro","pericolo"];
+const CAMPI_FITO=["nomeUff","sa","formulato","dose","unita","categoriaAltro","reg","titolare","scadenza","urlEtichetta","moa","rientro","pericolo"];
 function scadutoProd(p){return !!(p&&p.scadenza&&p.scadenza<oggiISO());}
 function urlSicuro(u){u=String(u||"").trim();return /^https?:\/\/\S+$/i.test(u)?u:"";}
-function linkEtichettaP(p){return urlSicuro(p.urlEtichetta)||(p.min&&urlSicuro(p.min.etUrl))||linkEtichetta(p.nome);}
+function linkEtichettaP(p){return urlSicuro(p.urlEtichetta)||(p.min&&urlSicuro(p.min.etUrl))||linkEtichetta(p.nomeUff||p.nome);}
+/* v8.8 — il nome che usi tu e, sotto, il nome autentico (etichetta e banca dati del Ministero) */
+function nomeAut(p){return String(p&&(p.nomeUff||p.nome)||"").trim();}
+function compatto(s){return norm(s).replace(/\s+/g,"");}
+function uffDiverso(p){return !!(p&&p.nomeUff&&compatto(p.nomeUff)!==compatto(p.nome));}
 function impiegoPieno(o){return Object.keys(o||{}).some(k=>String(o[k]||"").trim());}
 function selUnita(attr,val){
   const u=UNITA().slice();if(val&&u.indexOf(val)<0)u.push(val);
@@ -4124,8 +4137,10 @@ function disegnaNuovoProdotto(){
   '<div class="barra-p"><button class="indietro" data-np-chiudi>‹ Annulla</button><span class="titolo-p">Nuova scheda</span><button class="salva" data-np-salva>Salva</button></div>'+
   '<div class="wrap">'+etichettaHTML(p,"np")+
   '<div class="sez"><h3>Prodotto</h3>'+
-    '<div class="campo"><label for="np-nome">Nome commerciale</label><input type="text" id="np-nome" value="'+esc(p.nome)+'" placeholder="come scritto in etichetta" autocomplete="off"></div>'+
-    '<div id="np-dup"></div><div id="np-min"></div>'+
+    '<div class="campo"><label for="np-nome">Il nome che usi tu</label><input type="text" id="np-nome" value="'+esc(p.nome)+'" placeholder="es. Movento 48 SC (B)" autocomplete="off"></div>'+
+    '<div id="np-dup"></div>'+
+    '<div class="campo"><label for="np-uff">Nome autentico, come in etichetta</label><input type="text" id="np-uff" data-pd="nomeUff" value="'+esc(p.nomeUff||"")+'" placeholder="se è diverso dal tuo" autocomplete="off"></div>'+
+    '<div id="np-min"></div>'+
     '<div class="campo"><label for="np-sa">Sostanza attiva / composizione</label><input type="text" id="np-sa" data-pd="sa" value="'+esc(p.sa)+'" placeholder="sostanza e percentuale, dall’etichetta"></div>'+
     '<div class="due"><div class="campo"><label for="np-form">Formulato</label><input type="text" id="np-form" data-pd="formulato" list="np-l-form" value="'+esc(p.formulato)+'" placeholder="WG, SL…"></div>'+
     '<div class="campo"><label for="np-dose">Dose proposta</label><div style="display:flex;gap:6px"><input type="text" id="np-dose" inputmode="decimal" data-pd="dose" value="'+esc(p.dose)+'" style="flex:1;min-width:0">'+
@@ -4147,7 +4162,7 @@ function disegnaNuovoProdotto(){
 function controllaDoppione(){
   const i=$("#np-nome"),box=$("#np-dup");if(!i||!box)return;
   const n=i.value.replace(/\s+/g," ").trim(),g=n?prodottoNoto(n):null;
-  const lk=$("#p-nuovo-prod [data-et-link]");if(lk)lk.href=linkEtichetta(n||"prodotto fitosanitario");
+  const u=$("#np-uff"),lk=$("#p-nuovo-prod [data-et-link]");if(lk)lk.href=linkEtichetta((u&&u.value.trim())||n||"prodotto fitosanitario");
   box.innerHTML=g?'<div class="np-dup">«'+esc(g.nome)+'» è già nel catalogo: salvando, i dati che scrivi qui si aggiungono alla sua scheda senza toccare i campi già compilati.'+
     '<button data-np-esist="'+esc(g.nome)+'">Apri la scheda esistente</button></div>':"";
 }
@@ -4530,7 +4545,7 @@ function aggiornaDaEtichetta(p,r,file,silenzioso){
   if(!silenzioso){
     const dubbi=[];
     if(r.reg&&p.reg&&String(+r.reg)!==String(+p.reg))dubbi.push("il numero di registrazione dell’etichetta è "+r.reg+", nella scheda c’è "+p.reg);
-    if(r.nome&&p.nome&&!stessoNome(r.nome,p.nome))dubbi.push("il nome in etichetta sembra «"+r.nome+"»");
+    if(r.nome&&p.nome&&!stessoNome(r.nome,p.nome)&&!(p.nomeUff&&stessoNome(r.nome,p.nomeUff)))dubbi.push("il nome in etichetta sembra «"+r.nome+"»");
     if(p.et&&p.et.data&&r.dataEt&&r.dataEt<p.et.data)dubbi.push("questa etichetta (del "+dataIt(r.dataEt)+") è più vecchia di quella già letta (del "+dataIt(p.et.data)+")");
     if(dubbi.length&&!confirm("Attenzione: "+dubbi.join("; ")+".\n\nUsare comunque questa etichetta per «"+(p.nome||"il prodotto")+"»?"))return false;
   }
@@ -4581,7 +4596,7 @@ function etichettaHTML(p,pr){
       ((e.dubbi||[]).length?'<ul>'+e.dubbi.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul>':'<span>Nessuna voce mancante, ma confronta comunque dosi e carenze.</span>')+
       (pr==="pd"?'<button class="mini" data-et-ok>Ho controllato: i dati sono giusti</button>':"")+'</div>';
   const cambi=e&&e.cambi&&e.cambi.length?'<div class="et-cambi"><b>Cosa è cambiato con questa etichetta</b><ul>'+e.cambi.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></div>':"";
-  const nome=pr==="np"?(p.nome||"prodotto fitosanitario"):p.nome;
+  const nome=pr==="np"?(p.nomeUff||p.nome||"prodotto fitosanitario"):p.nome;
   return '<div class="sez et-sez"><h3>Etichetta</h3>'+stato+(pr==="pd"?ministeroHTML(p):"")+cambi+ctrl+
     '<div class="et-azioni">'+
       '<a class="b-etichetta" data-et-link href="'+esc(pr==="np"?linkEtichetta(nome):linkEtichettaP(p))+'" target="_blank" rel="noopener"><svg class="ic" style="width:16px;height:16px"><use href="#ic-doc"/></svg>Etichetta ministeriale</a>'+
@@ -4614,7 +4629,7 @@ async function leggiEtichettaFile(file,dest){
     if(!NP)return;
     leggiNP();
     if(!NP.nome&&r.nome)NP.nome=r.nome;
-    else if(r.nome&&NP.nome&&!stessoNome(r.nome,NP.nome)&&!confirm("Il nome in etichetta sembra «"+r.nome+"», non «"+NP.nome+"». Usare comunque questa etichetta?"))return;
+    else if(r.nome&&NP.nome&&!stessoNome(r.nome,NP.nome)&&!(NP.nomeUff&&stessoNome(r.nome,NP.nomeUff))&&!confirm("Il nome in etichetta sembra «"+r.nome+"», non «"+NP.nome+"». Usare comunque questa etichetta?"))return;
     CAMPI_ET.forEach(function(c){if(r[c[0]])NP[c[0]]=r[c[0]];});
     NP.impieghi=NP.impieghi.filter(o=>impiegoPieno(o)&&o.fonte!=="etichetta").concat((r.impieghi||[]).map(o=>Object.assign({},o)));
     if(!NP.impieghi.length)NP.impieghi=[{}];
@@ -4879,7 +4894,7 @@ function recMin(p){
   if(!MIN||!p)return {r:null};
   const k=regNum(p.reg);
   if(k)return {r:MIN.perReg[k]||null,per:"reg"};
-  const l=MIN.perNome[norm(p.nome)]||[];
+  const l=MIN.perNome[norm(nomeAut(p))]||[];
   const v=l.filter(x=>validoMin(x.stato)),c=v.length?v:l;
   if(c.length===1)return {r:c[0],per:"nome"};
   return {r:null,ambigui:c.length>1?c.map(x=>regNum(x.reg)):null};
@@ -4902,6 +4917,7 @@ function allineaMinistero(){
     }
     const prima=p.min||{},cambi=[];
     if(!p.reg){p.reg=regNum(r.reg);cambi.push("n. registrazione "+p.reg);}
+    if(!p.nomeUff){p.nomeUff=r.nome;if(uffDiverso(p))cambi.push("nome autentico «"+r.nome+"»");}
     if(!p.titolare&&r.impresa){p.titolare=r.impresa;cambi.push("impresa titolare");}
     if(!p.formulato&&r.form){p.formulato=r.form;cambi.push("formulato");}
     if(!p.sa&&r.sostanze){p.sa=sostanzeMin(r);cambi.push("sostanze attive");}
@@ -4911,7 +4927,7 @@ function allineaMinistero(){
     }
     if(prima.stato&&prima.stato!==r.stato)cambi.push("stato: "+r.stato);
     if(prima.etData&&r.etData&&prima.etData!==r.etData)cambi.push("nuova etichetta del "+dataIt(r.etData));
-    const nuovo={reg:regNum(r.reg),nome:r.nome,stato:r.stato,scad:r.scadenza,etData:r.etData,etUrl:r.etUrl,
+    const nuovo={reg:regNum(r.reg),nome:r.nome,diffNome:compatto(p.nomeUff)!==compatto(r.nome)?p.nomeUff:"",stato:r.stato,scad:r.scadenza,etData:r.etData,etUrl:r.etUrl,
       motivo:r.motivo,decorrenza:r.decorrenza,smaltimento:r.smaltimento,impresa:r.impresa,per:m.per,agg:MIN.agg,
       cambi:cambi.length?cambi:(prima.cambi||[]),cambiData:cambi.length?oggiISO():(prima.cambiData||"")};
     if(JSON.stringify(nuovo)!==JSON.stringify(prima)){p.min=nuovo;cambiato=true;}
@@ -4937,7 +4953,9 @@ function ministeroHTML(p){
     return "";
   }
   const ok=validoMin(m.stato);
-  let h='<div class="min-box'+(ok?"":" revocato")+'"><b>Banca dati del Ministero · '+esc(agg)+'</b>'+
+  const avvNome=m.diffNome?'<div class="min-box dubbio"><b>Nome e numero non tornano</b>Nella banca dati il n. '+esc(m.reg)+' è «'+esc(m.nome)+'», ma come nome autentico hai scritto «'+esc(m.diffNome)+'». '+
+    'Controlla: scegli il nome giusto dall’elenco qui sotto, oppure correggi il numero di registrazione.</div>':"";
+  let h=avvNome+'<div class="min-box'+(ok?"":" revocato")+'"><b>Banca dati del Ministero · '+esc(agg)+'</b>'+
     '<span>'+esc(m.nome)+' · n. '+esc(m.reg)+' · <i>'+esc(m.stato||"stato non indicato")+'</i></span>'+
     (m.scad?'<span>Autorizzato fino al '+dataIt(m.scad)+'</span>':"")+
     (m.etData?'<span>Ultima etichetta autorizzata: '+dataIt(m.etData)+'</span>':"");
@@ -4960,23 +4978,39 @@ function suggerimentiMin(q){
   out.sort((a,b)=>(b.ok-a.ok)||(b.inizio-a.inizio)||a.r.nome.localeCompare(b.r.nome));
   return out.slice(0,6).map(x=>x.r);
 }
-function disegnaSuggMin(){
-  const box=$("#np-min"),i=$("#np-nome");if(!box||!i)return;
+function disegnaSuggMin(campo,pr){
+  pr=pr||"np";
+  const box=$(pr==="np"?"#np-min":"#pd-min"),i=campo||$(pr==="np"?"#np-nome":"#pd-uff");if(!box||!i)return;
   const l=suggerimentiMin(i.value);
-  box.innerHTML=l.length?'<div class="min-sugg"><b>Dalla banca dati del Ministero</b>'+l.map(r=>'<button data-np-min="'+esc(regNum(r.reg))+'">'+
+  box.innerHTML=l.length?'<div class="min-sugg"><b>Dalla banca dati del Ministero</b>'+l.map(r=>'<button data-'+pr+'-min="'+esc(regNum(r.reg))+'">'+
     '<span>'+esc(r.nome)+'</span><small>n. '+esc(regNum(r.reg))+' · '+esc(r.impresa)+(validoMin(r.stato)?"":" · <i>"+esc(r.stato)+"</i>")+'</small></button>').join("")+'</div>':"";
 }
 function scegliMin(reg){
   const r=MIN&&MIN.perReg[reg];if(!r||!NP)return;
   leggiNP();
-  NP.nome=r.nome;NP.reg=regNum(r.reg);
+  // il tuo nome resta; se avevi scritto solo l'inizio del nome per cercarlo, diventa quello ufficiale
+  if(!NP.nome||norm(r.nome).indexOf(norm(NP.nome))===0)NP.nome=r.nome;
+  NP.nomeUff=r.nome;NP.reg=regNum(r.reg);
   if(r.impresa)NP.titolare=r.impresa;
   if(r.scadenza)NP.scadenza=r.scadenza;
   if(r.form&&!NP.formulato)NP.formulato=r.form;
   if(r.sostanze&&!NP.sa)NP.sa=sostanzeMin(r);
   ridisegnaNP();controllaDoppione();
   const lk=$("#p-nuovo-prod [data-et-link]");if(lk&&r.etUrl)lk.href=r.etUrl;
+  const n=$("#np-nome");if(n&&n.value===r.nome){n.focus();n.setSelectionRange(n.value.length,n.value.length);}
   avviso("Dati ufficiali inseriti: ora scarica e leggi l’etichetta");
+}
+/* scheda prodotto: scelto il nome autentico, valgono i dati ufficiali di quel prodotto */
+function scegliMinPd(reg){
+  const r=MIN&&MIN.perReg[reg],p=(DB.prodotti||[]).find(x=>x.nome===PD);if(!r||!p)return;
+  leggiProdotto();
+  if(p.reg&&regNum(p.reg)!==regNum(r.reg)&&!confirm("Nella scheda c’è il n. di registrazione "+p.reg+". Sostituirlo con il n. "+regNum(r.reg)+" di «"+r.nome+"»?"))return;
+  p.nomeUff=r.nome;p.reg=regNum(r.reg);
+  if(r.impresa)p.titolare=r.impresa;
+  if(r.form&&!p.formulato)p.formulato=r.form;
+  if(r.sostanze&&!p.sa)p.sa=sostanzeMin(r);
+  allineaMinistero();salva();ridisegnaProdotto();
+  avviso("Collegato a «"+r.nome+"» della banca dati del Ministero");
 }
 function registraProdotti(v){
   DB.prodotti=DB.prodotti||[];DB.aziende=DB.aziende||[];
@@ -5734,7 +5768,11 @@ $("#p-nuovo-prod").addEventListener("click",function(e){
   if(t.closest("[data-np-nota-agg]")){leggiNP();NP.note.push("");ridisegnaNP("[data-pd-nota]");return;}
   const nx=t.closest("[data-np-nota-x]");if(nx){leggiNP();NP.note.splice(+nx.dataset.npNotaX,1);if(!NP.note.length)NP.note.push("");ridisegnaNP();return;}
 });
-$("#p-nuovo-prod").addEventListener("input",function(e){if(e.target.id==="np-nome"){controllaDoppione();disegnaSuggMin();}});
+$("#p-nuovo-prod").addEventListener("input",function(e){
+  if(e.target.id==="np-nome"){controllaDoppione();disegnaSuggMin(e.target,"np");}
+  if(e.target.id==="np-uff"){controllaDoppione();disegnaSuggMin(e.target,"np");}
+});
+$("#p-prodotto").addEventListener("input",function(e){if(e.target.id==="pd-uff")disegnaSuggMin(e.target,"pd");});
 /* --- SCHEDA PRODOTTO --- */
 function ridisegnaProdotto(){const pp=$("#p-prodotto"),sc=pp.scrollTop;apriProdotto(PD);pp.scrollTop=sc;}
 $("#p-prodotto").addEventListener("click",function(e){
@@ -5742,6 +5780,7 @@ $("#p-prodotto").addEventListener("click",function(e){
   if(t.closest("[data-pd-chiudi]")){leggiProdotto();if(p&&p.impieghi&&p.impieghi.some(o=>!impiegoPieno(o))){p.impieghi=p.impieghi.filter(impiegoPieno);salva();}
     chiudiPannelli();disegnaProdotti();return;}
   if(!p)return;
+  const pm=t.closest("[data-pd-min]");if(pm){scegliMinPd(pm.dataset.pdMin);return;}
   if(t.closest("[data-et-carica]")){leggiProdotto();scegliEtichetta({tipo:"pd",nome:p.nome});return;}
   if(t.closest("[data-et-ok]")){leggiProdotto();if(p.et){p.et.controllata=oggiISO();salva();ridisegnaProdotto();avviso("Segnati come controllati");}return;}
   if(t.closest("[data-et-apri]")){
