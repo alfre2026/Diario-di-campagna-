@@ -1,4 +1,4 @@
-Banca dati del Ministero - lettura del 12/12/2026 19:54 UTC - tempo massimo 220 minuti
+Banca dati del Ministero - lettura del 13/12/2026 19:19 UTC - tempo massimo 220 minuti
 certificato: C=IT, ST=Roma, O=Ministero della Salute, CN=www.fitosanitari.salute.gov.it | emesso da: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | AIA: http://crt.sectigo.com/TelecomItaliaTrustTechnologiesRSAOVSSLCA2.crt
 certificato: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: http://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.p7c
 certificato: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: nessuno
@@ -6,24 +6,24 @@ certificati intermedi aggiunti: 2
 intestazione: ['NUMERO REGISTRAZ.', 'PRODOTTO', 'IMPRESA', 'DATA REGISTRAZ.', 'SCADENZA AUTORIZZ.(*)', "ATTIVITA'", 'FORM.', 'SOSTANZE ATTIVE', 'CONTENUTO per 100 g. di prodotto', 'IP', 'PFnPO', 'PFnPE', 'STATO AMMIN.', 'MOTIVO DELLA REVOCA', 'DATA DECRETO REVOCA', 'DATA DECORRENZA REVOCA', 'DATA SMALTIMENTO SCORTE', 'ETICHETTA (Reg. (CE) n.1272/2008)']
 prima pagina: 100 righe
 righe per pagina: 100
-  lette 1100 righe, 5 minuti
-  lette 2100 righe, 10 minuti
-  lette 3100 righe, 15 minuti
-  lette 4100 righe, 20 minuti
-  lette 5100 righe, 25 minuti
-  lette 6100 righe, 30 minuti
-  lette 7100 righe, 35 minuti
-  lette 8100 righe, 40 minuti
-  lette 9100 righe, 45 minuti
-  lette 10100 righe, 49 minuti
-  lette 11100 righe, 54 minuti
-  lette 12100 righe, 58 minuti
-  lette 13100 righe, 61 minuti
-  lette 14100 righe, 65 minuti
-  lette 15100 righe, 67 minuti
-  lette 16100 righe, 69 minuti
-  lette 17100 righe, 71 minuti
-righe lette: 17763 - prodotti tenuti: 5506 - 180 richieste, 4338 secondi
+  lette 1100 righe, 6 minuti
+  lette 2100 righe, 12 minuti
+  lette 3100 righe, 17 minuti
+  lette 4100 righe, 22 minuti
+  lette 5100 righe, 27 minuti
+  lette 6100 righe, 33 minuti
+  lette 7100 righe, 38 minuti
+  lette 8100 righe, 43 minuti
+  lette 9100 righe, 48 minuti
+  lette 10100 righe, 53 minuti
+  lette 11100 righe, 57 minuti
+  lette 12100 righe, 62 minuti
+  lette 13100 righe, 66 minuti
+  lette 14100 righe, 69 minuti
+  lette 15100 righe, 72 minuti
+  lette 16100 righe, 75 minuti
+  lette 17100 righe, 76 minuti
+righe lette: 17763 - prodotti tenuti: 5506 - 180 richieste, 4652 secondi
 salvati: 5506 prodotti (autorizzati e revocati/scaduti dal 2020-01-01)
 con collegamento all'etichetta: 5452
 stati: {"Ri-registrato": 1040, "Autorizzato": 1143, "Revocato": 1504, "Autorizzato con procedura zonale": 531, "Rinnovato Art. 43 Reg. 1107/2009": 211, "Scaduto": 282, "Ri-registrato (Air 1 Fase 1)": 13, "Autorizzato in regime di Riconoscimento Reciproco": 281, "Sospeso": 3, "Autorizzato Art. 34 Reg. 1107/2009": 118, "Autorizzato Art. 10 D.P.R. 290/2001": 375, "Autorizzato in deroga (art. 53 Reg. 1107/2009)": 5}
