@@ -2457,7 +2457,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v8.9 — 12/12/2026";
+const VERSIONE_APP="v9.0 — 16/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3241,6 +3241,21 @@ function applicaConversione(v,litri){
    8. NUOVA RICETTA
    ============================================================ */
 let R=null,PASSO=1,PICK=null,RES=false,RIC_TOP=false;
+/* v9.0 — DAL WIDGET DEL TELEFONO
+   Il widget «Ricetta rapida» apre il Quaderno con …/#nuova (scelta del trattamento)
+   oppure …/#nuova&nota=testo: la bozza scritta sul widget entra nelle Note della nuova ricetta.
+   Il testo sta dopo il #, quindi resta sul telefono e non viaggia verso il server. */
+let NOTA_LINK="";
+function apriDaLink(){
+  const h=location.hash.replace(/^#/,"");
+  if(!/^nuova(&|=|$)/.test(h))return;
+  const p=new URLSearchParams(h),modo=p.get("nuova")||"";
+  try{history.replaceState(history.state,"",location.pathname+location.search);}catch(e){}
+  const nota=String(p.get("nota")||"").replace(/\s+/g," ").trim().slice(0,2000);
+  NOTA_LINK=nota;
+  if(["fogliare","radicale","diserbante"].indexOf(modo)>=0)vaiA("ric-"+modo);else vaiA("nuova");
+  if(nota)avviso("Bozza dal widget: scegli il trattamento, la trovi nelle Note");
+}
 function nuovoProdotto(){return {nome:"",formulato:"",dose:"",unita:"",ok:true,auto:false};}
 function prodottoNoto(nome){return (DB.prodotti||[]).find(p=>norm(p.nome)===norm(nome));}
 function ricettaVuota(modo){
@@ -3251,6 +3266,7 @@ function ricettaVuota(modo){
 }
 function apriRicetta(modo,id){
   R=id?JSON.parse(JSON.stringify(DB.voci.find(v=>v.id===id))):ricettaVuota(modo);
+  if(!id&&NOTA_LINK){R.testo=NOTA_LINK;NOTA_LINK="";}
   if(!R.modo) R.modo=modo||"fogliare";
   preparaRicetta(R);
   RES=!!id;
@@ -5563,6 +5579,7 @@ function apriPar(id){
 
 function vaiA(k){
   chiudiPannelli();
+  if(k!=="nuova"&&k.indexOf("ric-")!==0)NOTA_LINK="";
   if(k.indexOf("ric-")===0){apriRicetta(k.slice(4));return;}
   let vis=k;
   if(k==="mese"||k==="cerca")vis="storico";
@@ -6912,8 +6929,10 @@ window.addEventListener("orientationchange",function(){setTimeout(function(){if(
     Archivio.scrivi(DB);
     disegnaColture();
     vaiA("home");
+    apriDaLink();
     setTimeout(function(){caricaMinistero();},800);
   });
+  window.addEventListener("hashchange",function(){if(DB&&DB.voci)apriDaLink();});
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&DB&&DB.voci)caricaMinistero();});
 })();
 </script>
