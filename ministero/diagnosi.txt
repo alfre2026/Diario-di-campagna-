@@ -1,4 +1,4 @@
-Banca dati del Ministero - lettura del 19/12/2026 10:12 UTC - tempo massimo 220 minuti
+Banca dati del Ministero - lettura del 20/12/2026 10:16 UTC - tempo massimo 220 minuti
 certificato: C=IT, ST=Roma, O=Ministero della Salute, CN=www.fitosanitari.salute.gov.it | emesso da: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | AIA: http://crt.sectigo.com/TelecomItaliaTrustTechnologiesRSAOVSSLCA2.crt
 certificato: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: http://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.p7c
 certificato: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: nessuno
@@ -10,20 +10,20 @@ righe per pagina: 100
   lette 2100 righe, 10 minuti
   lette 3100 righe, 14 minuti
   lette 4100 righe, 19 minuti
-  lette 5100 righe, 24 minuti
+  lette 5100 righe, 23 minuti
   lette 6100 righe, 28 minuti
-  lette 7100 righe, 33 minuti
-  lette 8100 righe, 38 minuti
-  lette 9100 righe, 42 minuti
+  lette 7100 righe, 32 minuti
+  lette 8100 righe, 37 minuti
+  lette 9100 righe, 41 minuti
   lette 10100 righe, 46 minuti
-  lette 11100 righe, 51 minuti
-  lette 12100 righe, 55 minuti
-  lette 13100 righe, 59 minuti
-  lette 14100 righe, 62 minuti
-  lette 15100 righe, 64 minuti
-  lette 16100 righe, 67 minuti
-  lette 17100 righe, 68 minuti
-righe lette: 17763 - prodotti tenuti: 5506 - 180 richieste, 4162 secondi
+  lette 11100 righe, 50 minuti
+  lette 12100 righe, 54 minuti
+  lette 13100 righe, 58 minuti
+  lette 14100 righe, 61 minuti
+  lette 15100 righe, 63 minuti
+  lette 16100 righe, 66 minuti
+  lette 17100 righe, 67 minuti
+righe lette: 17763 - prodotti tenuti: 5506 - 180 richieste, 4102 secondi
 salvati: 5506 prodotti (autorizzati e revocati/scaduti dal 2020-01-01)
 con collegamento all'etichetta: 5452
 stati: {"Ri-registrato": 1040, "Autorizzato": 1143, "Revocato": 1504, "Autorizzato con procedura zonale": 531, "Rinnovato Art. 43 Reg. 1107/2009": 211, "Scaduto": 282, "Ri-registrato (Air 1 Fase 1)": 13, "Autorizzato in regime di Riconoscimento Reciproco": 281, "Sospeso": 3, "Autorizzato Art. 34 Reg. 1107/2009": 118, "Autorizzato Art. 10 D.P.R. 290/2001": 375, "Autorizzato in deroga (art. 53 Reg. 1107/2009)": 5}
