@@ -2653,7 +2653,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v9.2 — 21/12/2026";
+const VERSIONE_APP="v9.3 — 21/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3044,14 +3044,17 @@ function elencoCrono(voci,perAnno,perAz,pieghe){
     if(!g[k]){g[k]=[];o.push(k);}g[k].push(v);
   });
   if(pieghe){
-    /* v9.2: ogni mese è una cartella; aperta solo quella del mese corrente (con una ricerca scritta si aprono tutte) */
+    /* v9.2: ogni mese è una cartella; aperta solo quella del mese corrente (con una ricerca scritta si aprono tutte).
+       v9.3: anche «In evidenza» è una cartella, chiusa. */
     const ora=new Date(),corr=MESI_LUNGHI[ora.getMonth()]+" "+ora.getFullYear(),tutte=!!S.q.trim();
-    o.forEach(function(k){
-      const ap=(k in QV.mesiAp)?QV.mesiAp[k]:(tutte||k===corr);
-      h+='<div class="mese-gr'+(ap?" ap":"")+'"><button class="divisorio piega" data-piega="'+esc(k)+'" aria-expanded="'+ap+'">'+
-        '<span class="linguetta">'+esc(k)+'</span><span class="n-gruppo">'+g[k].length+'</span><span class="coda"></span></button>'+
-        '<div class="mese-corpo"'+(ap?"":" hidden")+'>'+(perAz?perAziendaHTML(g[k]):g[k].map(schedaHTML).join(""))+'</div></div>';
-    });
+    const piega=function(k,lista,tinta){
+      const ap=(k in QV.mesiAp)?QV.mesiAp[k]:(tutte||k===corr),st=tinta?' style="--c:'+tinta+'"':"";
+      return '<div class="mese-gr'+(ap?" ap":"")+'"><button class="divisorio piega" data-piega="'+esc(k)+'" aria-expanded="'+ap+'">'+
+        '<span class="linguetta'+(tinta?" tinta":"")+'"'+st+'>'+esc(k)+'</span><span class="n-gruppo">'+lista.length+'</span><span class="coda'+(tinta?" tinta":"")+'"'+st+'></span></button>'+
+        '<div class="mese-corpo"'+(ap?"":" hidden")+'>'+(perAz?perAziendaHTML(lista):lista.map(schedaHTML).join(""))+'</div></div>';
+    };
+    h=pin.length?piega("In evidenza",pin,"var(--ocra)"):"";
+    o.forEach(function(k){h+=piega(k,g[k],null);});
     return h;
   }
   o.forEach(function(k){h+=gruppoHTML(k,g[k],null,perAz);});
