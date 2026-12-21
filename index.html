@@ -1307,6 +1307,16 @@ body.tastiera .pannello{padding-bottom:calc(160px + var(--tastiera))!important}
 .grp-agg{margin-top:6px}
 #pd-grp-sugg .min-sugg{margin-top:-6px}
 .cc-grp{color:var(--oliva)}
+/* ============ v9.2 — QDCA CRONOLOGICO: MESI A CARTELLA ============ */
+.mese-gr>.piega{width:100%;padding:0;text-align:left;margin:14px 0 6px}
+.mese-gr:first-child>.piega{margin-top:4px}
+.mese-gr.ap>.piega{margin-bottom:10px}
+.piega .linguetta::before{content:"";display:inline-block;width:0;height:0;margin:0 8px 1px 0;vertical-align:middle;
+  border-left:6px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .15s}
+.mese-gr.ap>.piega .linguetta::before{transform:rotate(90deg)}
+.mese-gr:not(.ap)>.piega .linguetta{opacity:.82}
+.mese-corpo>.sg-az:first-child{margin-top:6px}
+.mese-gr.ap+.mese-gr>.piega{margin-top:22px}
 </style>
 </head>
 <body>
@@ -2643,7 +2653,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v9.1 — 21/12/2026";
+const VERSIONE_APP="v9.2 — 21/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -2729,7 +2739,7 @@ let S={q:"",coltura:"ara",avversita:[],fasi:[],mesi:[],anni:[],az:[],tipi:[],seg
 let SC={liv:"colture",coltura:"",cat:"",q:""};
 let sezione="home";
 /* quaderno di campagna: vista (aziende | crono), azienda aperta, tendina dei filtri */
-let QV={vista:"aziende",az:null,aperta:false,sez:null,qs:{},forza:null};
+let QV={vista:"aziende",az:null,aperta:false,sez:null,qs:{},forza:null,mesiAp:{}};
 /* pagina Ricette: cartella aperta, rinomina, nuova cartella */
 let HOME={cart:null,rin:false,nuova:false};
 /* pannello da riaprire quando si chiude la lettura di una voce */
@@ -3024,7 +3034,7 @@ function perAziendaHTML(voci){
   }).join("");
 }
 /* dalla più recente alla più vecchia; le voci «in evidenza» restano in cima */
-function elencoCrono(voci,perAnno,perAz){
+function elencoCrono(voci,perAnno,perAz,pieghe){
   const pin=voci.filter(v=>v.pin),resto=voci.filter(v=>!v.pin);
   let h=pin.length?gruppoHTML("In evidenza",pin,"var(--ocra)",perAz):"";
   const g={},o=[];
@@ -3033,6 +3043,17 @@ function elencoCrono(voci,perAnno,perAz){
     const k=y===null?"Senza data":(perAnno?String(y):MESI_LUNGHI[m]+" "+y);
     if(!g[k]){g[k]=[];o.push(k);}g[k].push(v);
   });
+  if(pieghe){
+    /* v9.2: ogni mese è una cartella; aperta solo quella del mese corrente (con una ricerca scritta si aprono tutte) */
+    const ora=new Date(),corr=MESI_LUNGHI[ora.getMonth()]+" "+ora.getFullYear(),tutte=!!S.q.trim();
+    o.forEach(function(k){
+      const ap=(k in QV.mesiAp)?QV.mesiAp[k]:(tutte||k===corr);
+      h+='<div class="mese-gr'+(ap?" ap":"")+'"><button class="divisorio piega" data-piega="'+esc(k)+'" aria-expanded="'+ap+'">'+
+        '<span class="linguetta">'+esc(k)+'</span><span class="n-gruppo">'+g[k].length+'</span><span class="coda"></span></button>'+
+        '<div class="mese-corpo"'+(ap?"":" hidden")+'>'+(perAz?perAziendaHTML(g[k]):g[k].map(schedaHTML).join(""))+'</div></div>';
+    });
+    return h;
+  }
   o.forEach(function(k){h+=gruppoHTML(k,g[k],null,perAz);});
   return h;
 }
@@ -3070,7 +3091,7 @@ function disegnaLista(){
     return;
   }
   /* cronologico: per mese e, dentro il mese, per azienda (se il filtro è su una sola azienda la divisione non serve) */
-  cont.innerHTML=voci.length?elencoCrono(voci,false,S.az.length!==1):vuotoHTML();
+  cont.innerHTML=voci.length?elencoCrono(voci,false,S.az.length!==1,true):vuotoHTML();
 }
 
 /* ============================================================
@@ -5776,7 +5797,7 @@ function vaiA(k){
   });
   $("#conta").hidden=(vis!=="storico");
   $("#h-titolo").innerHTML=(vis==="home")?'Quaderno<em>.</em>':'<button data-home style="font-family:var(--serif);font-size:22px">‹ Quaderno</button>';
-  if(vis==="storico"){QV.az=null;QV.aperta=false;QV.sez=null;}
+  if(vis==="storico"){QV.az=null;QV.aperta=false;QV.sez=null;QV.mesiAp={};}
   if(k==="storico"){
     /* il quaderno si apre come l'hai lasciato: per azienda (predefinito) o cronologico */
     QV.vista=QV.forza||cfg().vistaQdca||"aziende";QV.forza=null;
@@ -5893,7 +5914,7 @@ $("#cerca-c-x").addEventListener("click",function(){SC.q="";$("#cerca-c").value=
 /* --- QUADERNO DI CAMPAGNA --- */
 $("#qd-vista").addEventListener("click",function(e){
   const b=e.target.closest("[data-vista]");if(!b)return;
-  QV.vista=b.dataset.vista;QV.az=null;cfg().vistaQdca=QV.vista;salva();aggiornaQuaderno();
+  QV.vista=b.dataset.vista;QV.az=null;QV.mesiAp={};cfg().vistaQdca=QV.vista;salva();aggiornaQuaderno();
 });
 $("#qd-filtri-b").addEventListener("click",function(){QV.aperta=!QV.aperta;QV.sez=null;aggiornaQuaderno();});
 $("#qd-attivi").addEventListener("click",function(e){
@@ -5920,6 +5941,12 @@ $("#qd-tendina").addEventListener("input",function(e){
 });
 $("#qd-tendina").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.closest("[data-tdn-q]")){e.preventDefault();e.target.blur();}});
 $("#lista").addEventListener("click",function(e){
+  const pg=e.target.closest("[data-piega]");
+  if(pg){
+    const gr=pg.parentNode,ap=!gr.classList.contains("ap");
+    QV.mesiAp[pg.dataset.piega]=ap;gr.classList.toggle("ap",ap);pg.setAttribute("aria-expanded",ap);
+    gr.querySelector(".mese-corpo").hidden=!ap;return;
+  }
   if(e.target.closest("[data-az-su]")){QV.az=null;aggiornaQuaderno();window.scrollTo(0,0);return;}
   const az=e.target.closest("[data-apri-az]");
   if(az){QV.az=az.dataset.apriAz;QV.sez=null;aggiornaQuaderno();window.scrollTo(0,0);return;}
