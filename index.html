@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#fbf7ee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icone/icona-192.png">
+<link rel="apple-touch-icon" href="icone/icona-192.png">
 <title>Quaderno — diario tecnico di campo</title>
 <style>
 /* caratteri incorporati (gli stessi de «La Parola»): EB Garamond e Kalam, licenza SIL OFL */
@@ -2653,7 +2656,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v9.3 — 21/12/2026";
+const VERSIONE_APP="v9.4 — 29/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -3454,7 +3457,8 @@ let R=null,PASSO=1,PICK=null,RES=false,RIC_TOP=false;
 /* v9.0 — DAL WIDGET DEL TELEFONO
    Il widget «Ricetta rapida» apre il Quaderno con …/#nuova (scelta del trattamento)
    oppure …/#nuova&nota=testo: la bozza scritta sul widget entra nelle Note della nuova ricetta.
-   Il testo sta dopo il #, quindi resta sul telefono e non viaggia verso il server. */
+   Il testo sta dopo il #, quindi resta sul telefono e non viaggia verso il server.
+   v9.4: gli stessi link servono alle scorciatoie dell'icona (manifest.webmanifest). */
 let NOTA_LINK="";
 function apriDaLink(){
   const h=location.hash.replace(/^#/,"");
