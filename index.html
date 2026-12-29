@@ -3465,6 +3465,7 @@ function apriDaLink(){
   if(!/^nuova(&|=|$)/.test(h))return;
   const p=new URLSearchParams(h),modo=p.get("nuova")||"";
   try{history.replaceState(history.state,"",location.pathname+location.search);}catch(e){}
+  if($$(".pannello").some(function(x){return !x.hidden;})&&!confirm("C’è una scheda aperta: se non è salvata si perde. Iniziare una nuova ricetta?"))return;
   const nota=String(p.get("nota")||"").replace(/\s+/g," ").trim().slice(0,2000);
   NOTA_LINK=nota;
   if(["fogliare","radicale","diserbante"].indexOf(modo)>=0)vaiA("ric-"+modo);else vaiA("nuova");
@@ -7074,6 +7075,7 @@ let GUARDIA=!!(history.state&&history.state.quaderno);
 function armaGuardia(){if(GUARDIA)return;try{history.pushState({quaderno:1},"");GUARDIA=true;}catch(e){}}
 window.addEventListener("popstate",function(){
   GUARDIA=false;
+  if(/^#nuova(&|=|$)/.test(location.hash))return; // è una scorciatoia, non un «indietro»: ci pensa apriDaLink
   if(indietro()){armaGuardia();aggiornaIndietro();return;}
   // sei già sulla pagina Ricette: un altro «indietro» chiude l'app
   avviso("Tocca ancora «indietro» per uscire");
