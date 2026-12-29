@@ -1,0 +1,68 @@
+{
+  "id": "./",
+  "name": "Quaderno — diario di campo",
+  "short_name": "Quaderno",
+  "description": "Ricette, appunti e schede tecniche di campo",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf7ee",
+  "theme_color": "#fbf7ee",
+  "icons": [
+    {
+      "src": "icone/icona-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/icona-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/icona-piena-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ricetta fogliare",
+      "short_name": "Fogliare",
+      "url": "./#nuova=fogliare",
+      "icons": [
+        {
+          "src": "icone/fogliare.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ricetta radicale",
+      "short_name": "Radicale",
+      "url": "./#nuova=radicale",
+      "icons": [
+        {
+          "src": "icone/radicale.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ricetta diserbo",
+      "short_name": "Diserbo",
+      "url": "./#nuova=diserbante",
+      "icons": [
+        {
+          "src": "icone/diserbante.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
