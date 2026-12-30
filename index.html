@@ -568,6 +568,7 @@ body{padding-bottom:64px}
 .f-az{position:relative;display:inline-block}
 #p-ricetta .foglio #r-az{field-sizing:content;min-width:6.5em;max-width:100%}
 .f-dose{white-space:nowrap}
+.f-in.f-acqua{width:64px;text-align:center}
 .f-elenco-ed{list-style:none;margin:10px 0 0;padding:0}
 .f-var{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;padding:1px 0 1px 22px;min-height:32px}
 .f-var::before{content:"\2022";position:absolute;left:6px;top:4px}
@@ -2684,7 +2685,7 @@ function linkScheda(s){
    3ter. ETICHETTE MINISTERO DELLA SALUTE
    ============================================================ */
 const BANCA_FITO="https://www.fitosanitari.salute.gov.it/fitosanitariws_new/FitosanitariServlet";
-const VERSIONE_APP="v9.7 — 30/12/2026";
+const VERSIONE_APP="v9.8 — 30/12/2026";
 function linkEtichetta(nome){
   return "https://www.google.com/search?q="+encodeURIComponent(String(nome).replace(/\s*\(.*?\)/g,"").trim()+" etichetta fitosanitari salute gov pdf");
 }
@@ -2757,6 +2758,11 @@ function MODO(id){const m=cfg().modi.find(x=>x.id===id);return m?m.nome:id;}
 function modoVol(id){const m=cfg().modi.find(x=>x.id===id);return m?!!m.vol:false;}
 /* v9.7 — «dose per 1000 litri», «dose a pianta», «dose in concentrazione», «dose per applicazione localizzata» */
 function preBase(v){return modoVol(v.modo)||v.base==="localizzato"?"per ":(v.base==="concentrazione"?"in ":"a ");}
+/* v9.8 — nelle ricette speciali si può indicare il volume d'acqua: «dose a pianta, in 5 litri d'acqua» */
+function acquaTesto(v){
+  const a=v&&v.modo==="speciale"?leggiDose(v.acqua):null;if(!a)return "";
+  return ", in "+fmtNum(a.a)+(a.b!==undefined?"-"+fmtNum(a.b):"")+(a.a===1&&a.b===undefined?" litro":" litri")+" d’acqua";
+}
 function basiDi(id){const m=cfg().modi.find(x=>x.id===id);return m?m.basi:[];}
 function UNITA(){return cfg().unita;}
 function FORMULATI(){return cfg().formulati;}
@@ -2820,7 +2826,7 @@ function testoBase(v){
 function baseTesto(v){
   if(!v.modo) return "";
   const pre=MODO(v.modo)+", "+preBase(v);
-  return pre+testoBase(v);
+  return pre+testoBase(v)+acquaTesto(v);
 }
 
 /* ============================================================
@@ -3821,6 +3827,7 @@ function fissaRicetta(){
   const usati=R.prodotti.filter(p=>p.nome);
   const errore=function(m,n){avviso(m);mostraPannello($("#p-ricetta"));vaiPasso(n);return null;};
   if(!R.colture.length)return errore("Indica almeno una coltura",1);
+  if(R.modo==="speciale"&&R.acqua&&!((leggiDose(R.acqua)||{}).a>0))return errore("Volume d’acqua: scrivi solo i litri, per esempio 10",1);
   if(!usati.length)return errore("Aggiungi almeno un prodotto",2);
   if(usati.some(p=>p.dose&&!p.ok))return errore("Conferma prima le dosi in rosso",2);
   const v=JSON.parse(JSON.stringify(R));
@@ -3833,6 +3840,7 @@ function fissaRicetta(){
   v.titoloAuto=!(R.titolo&&R.titolo.trim());
   v.titolo=v.titoloAuto?titoloAutoDi(v):R.titolo.trim();
   if(!segno(v.segno))delete v.segno;
+  if(!v.acqua)delete v.acqua;
   delete v._pend;delete v._pendAz;delete v.avvisoOrdine;delete v._facolt;
   // riscritta a mano: le dosi di adesso diventano quelle di partenza per le prossime conversioni
   delete v.orig;
@@ -4028,6 +4036,7 @@ function passoUno(){
       '<span class="f-sep">;</span>'+
       '<span class="f-dose">dose '+(vol?"per ":R.modo==="speciale"?"":"a ")+'<select id="r-base" class="f-in f-sel" aria-label="Dose riferita a">'+
         basi.map(b=>'<option value="'+esc(b.v)+'"'+(R.base===b.v?" selected":"")+'>'+esc(b.t)+'</option>').join("")+'</select></span>'+
+      (R.modo==="speciale"?'<span class="f-sep">;</span><span class="f-dose">acqua <input type="text" inputmode="decimal" id="r-acqua" class="f-in f-acqua" value="'+esc(R.acqua||"")+'" placeholder="facolt." autocomplete="off" enterkeyhint="done" aria-label="Volume d’acqua in litri"> litri</span>':"")+
     '</div>'+
     '<ul class="f-elenco-ed">'+elenco+'</ul>'+
     '<div class="f-aggcol">'+coltureHTML+'</div>';
@@ -4096,6 +4105,7 @@ function adattaAzienda(){if(CAMPO_AUTO)return;const a=$("#r-az");if(a)a.size=Mat
 function leggiRicetta(){
   const g=function(id){const e=$("#"+id);return e?e.value:"";};
   if($("#r-base"))R.base=g("r-base");
+  if($("#r-acqua"))R.acqua=g("r-acqua").trim();
   if($("#r-data"))R.data=g("r-data");
   // l'azienda scritta ma non ancora confermata resta in sospeso e si aggiunge passando al foglio dopo o salvando
   if($("#r-az"))R._pendAz=g("r-az");
@@ -4178,7 +4188,7 @@ function concludi(come){
 function baseEtichetta(v){return testoBase(v||R);}
 function etDose(v,litri){
   if(litri)return "dose per "+fmtNum(litri)+" litri";
-  return "dose "+preBase(v)+baseEtichetta(v);
+  return "dose "+preBase(v)+baseEtichetta(v)+acquaTesto(v);
 }
 function noteDi(v){return String(v.testo||"").split("\n").map(s=>s.trim()).filter(Boolean);}
 /* il foglio finale: data; azienda; dose — varietà — prodotti numerati — Nota 1, Nota 2… */
