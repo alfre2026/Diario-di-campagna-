@@ -3,6 +3,9 @@ name: Banca dati del Ministero
 on:
   schedule:
     - cron: "23 4 * * *"
+    # riprove: se i dati di oggi ci sono già, finiscono subito
+    - cron: "23 10 * * *"
+    - cron: "23 16 * * *"
   workflow_dispatch:
   push:
     branches: [main]

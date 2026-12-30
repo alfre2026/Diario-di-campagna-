@@ -6,7 +6,7 @@ i dati ufficiali che il Quaderno usa per i controlli: stato dell'autorizzazione,
 revoche, data e collegamento dell'ultima etichetta autorizzata.
 Solo lettura delle pagine pubbliche, una richiesta al secondo.
 """
-import datetime, html, json, os, re, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime, html, http.client, json, os, re, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 BASE = "https://www.fitosanitari.salute.gov.it/fitosanitariws_new/"
@@ -101,7 +101,7 @@ def scarica(url, tentativi=4):
                     return dati.decode(enc)
                 except (UnicodeDecodeError, LookupError):
                     pass
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
             log("  tentativo", t + 1, "fallito:", url, "-", e)
             time.sleep(5 * (t + 1))
     raise RuntimeError("impossibile scaricare " + url)
@@ -228,6 +228,56 @@ CAMPI = ["reg", "nome", "impresa", "dataReg", "scadenza", "attivita", "form", "s
 MINUTI = float(os.environ.get("MINUTI_MAX", "80"))   # oltre, la lettura si interrompe e riprende alla volta dopo
 
 
+RIGHE_NOTE = 17768          # righe totali dell'elenco al 28/12/2026; poi vale il totale dell'ultima lettura completa
+ATTESE_VUOTE = [30, 60, 120, 300, 600]   # secondi di attesa quando il server risponde con una pagina vuota o monca
+GIORNI_AVVISO = 3           # l'esecuzione risulta fallita (e arriva l'e-mail) solo se i dati sono più vecchi di così
+
+
+def dati_salvati():
+    try:
+        with open(os.path.join(CARTELLA, "prodotti.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        log("file precedente assente o illeggibile:", e)
+        return {}
+
+
+def rimanda(motivo, salvati, codice):
+    """Lettura non riuscita: i dati pubblicati restano validi, si riprova alla prossima esecuzione.
+    Si segnala l'errore solo se i dati sono ormai vecchi."""
+    log(motivo)
+    limite = (datetime.datetime.utcnow() - datetime.timedelta(days=GIORNI_AVVISO)).isoformat()
+    if salvati.get("aggiornato", "") < limite:
+        log("ATTENZIONE: dati fermi al", salvati.get("aggiornato") or "mai", "- serve un controllo")
+        raise SystemExit(codice)
+    log("restano validi i dati del", salvati["aggiornato"], "- si riprova alla prossima esecuzione")
+
+
+def leggi_pagina(a, passo, attese, scadenza):
+    """Righe della pagina. Se manca qualcosa prima della fine dell'elenco è un inciampo del server:
+    si aspetta e si richiede la stessa pagina. None = il server non si è ripreso."""
+    url = LISTA.format(a=a, b=a + passo - 1)
+    for pausa in ATTESE_VUOTE + [None]:
+        pagina, rr = "", []
+        try:
+            pagina = scarica(url)
+            rr, _ = righe_prodotti(pagina, url)
+        except RuntimeError as e:
+            log(" ", e)
+            if a >= attese * 0.99:
+                rr = None                 # errore di rete: non vuol dire che l'elenco è finito
+        if rr is not None and (len(rr) >= passo or a + len(rr) >= attese):
+            return rr
+        # elenco un po' più corto dell'ultima volta: lo si accetta solo se la risposta resta la stessa
+        if rr is not None and a + len(rr) >= attese * 0.99 and pausa in (300, 600, None):
+            return rr
+        testo = re.sub(r"\s+", " ", re.sub(r"(?s)<(script|style).*?</\1>|<[^>]+>", " ", pagina)).strip()
+        log("  pagina incompleta dalla riga", a, "-", len(rr or []), "righe su", passo, "- risposta:", testo[:200] or "(vuota)")
+        if pausa is None or time.time() + pausa > scadenza:
+            return None
+        time.sleep(pausa)
+
+
 def normalizza(r):
     for k in ("dataReg", "scadenza", "decreto", "decorrenza", "smaltimento"):
         r[k] = data_iso(r.get(k, "")) if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", r.get(k, "") or "") else r[k]
@@ -244,6 +294,11 @@ def main():
     os.makedirs(CARTELLA, exist_ok=True)
     log("Banca dati del Ministero - lettura del", datetime.datetime.utcnow().strftime("%d/%m/%Y %H:%M UTC"), "- tempo massimo", int(MINUTI), "minuti")
     file_parz = os.path.join(CARTELLA, "parziale.json")
+    salvati = dati_salvati()
+    attese = salvati.get("righe") or RIGHE_NOTE
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and salvati.get("aggiornato", "")[:10] == datetime.datetime.utcnow().date().isoformat():
+        log("dati già aggiornati oggi: niente da fare")
+        return
     tutti, letti, a, passo = {}, 0, 0, 0
     # una lettura rimasta a metà (server lento) riprende da dove era arrivata, se non è troppo vecchia
     if os.path.exists(file_parz):
@@ -275,7 +330,7 @@ def main():
         if not righe:
             log("NESSUNA RIGA RICONOSCIUTA. Inizio della pagina:")
             log(prima[:6000])
-            raise SystemExit(2)
+            return rimanda("il server del Ministero non risponde", salvati, 2)
         if len(righe) < passo:
             passo = len(righe) if len(righe) >= 20 else 50
         log("righe per pagina:", passo)
@@ -287,24 +342,25 @@ def main():
         inizio = datetime.date.today().isoformat()
     else:
         inizio = pz["inizio"]
-    vuote, ultimo_log = 0, letti
-    while a < 60000:
-        if time.time() - t0 > MINUTI * 60:
+    ultimo_log = letti
+
+    def salva_parziale():
+        with open(file_parz, "w", encoding="utf-8") as f:
             json.dump({"inizio": inizio, "a": a, "passo": passo, "letti": letti, "p": [[r[k] for k in CAMPI] for r in tutti.values()]},
-                      open(file_parz, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-            log("tempo finito dopo", letti, "righe: la lettura riprende alla prossima esecuzione dalla riga", a)
-            log("i dati già pubblicati restano quelli dell'ultima lettura completa")
-            return
+                      f, ensure_ascii=False, separators=(",", ":"))
+
+    scad = t0 + MINUTI * 60
+    while a < 60000:
+        if time.time() > scad:
+            salva_parziale()
+            return rimanda("tempo finito dopo %d righe: la lettura riprende dalla riga %d" % (letti, a), salvati, 4)
         time.sleep(PAUSA)
-        url = LISTA.format(a=a, b=a + passo - 1)
-        rr, _ = righe_prodotti(scarica(url), url)
+        rr = leggi_pagina(a, passo, attese, scad)
+        if rr is None:
+            salva_parziale()
+            return rimanda("il server si è bloccato dopo %d righe: la lettura riprende dalla riga %d" % (letti, a), salvati, 5)
         if not rr:
-            vuote += 1
-            if vuote >= 2:
-                break
-            a += passo
-            continue
-        vuote = 0
+            break
         for r in rr:
             r = normalizza(r)
             if tenere(r):
@@ -319,17 +375,10 @@ def main():
         os.remove(file_parz)
 
     file_p = os.path.join(CARTELLA, "prodotti.json")
-    prec = {}
-    if os.path.exists(file_p):
-        try:
-            v = json.load(open(file_p, encoding="utf-8"))
-            prec = {x[0]: dict(zip(v["campi"], x)) for x in v["p"]}
-        except Exception as e:
-            log("file precedente illeggibile:", e)
-    # protezione: se la lettura di oggi è molto più povera della precedente, non si sovrascrive nulla
-    if prec and len(tutti) < 0.8 * len(prec):
-        log("ATTENZIONE: oggi solo", len(tutti), "prodotti contro", len(prec), "nel file salvato: lettura incompleta, dati non aggiornati")
-        raise SystemExit(3)
+    prec = {x[0]: dict(zip(salvati["campi"], x)) for x in salvati["p"]} if salvati else {}
+    # protezione: se la lettura di oggi è più povera della precedente, non si sovrascrive nulla
+    if letti < 0.99 * attese or (prec and len(tutti) < 0.95 * len(prec)):
+        return rimanda("lettura incompleta: %d righe su %d, %d prodotti contro %d" % (letti, attese, len(tutti), len(prec)), salvati, 3)
 
     campi = CAMPI
     tenuti = [[r[k] for k in campi] for _, r in sorted(tutti.items())]
@@ -357,7 +406,7 @@ def main():
     nov = [n for n in nov if n["d"] >= limite]
 
     agg = datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
-    json.dump({"v": 1, "aggiornato": agg, "fonte": BASE + "FitosanitariServlet", "n": len(tenuti), "campi": campi, "p": tenuti},
+    json.dump({"v": 1, "aggiornato": agg, "fonte": BASE + "FitosanitariServlet", "n": len(tenuti), "righe": letti, "campi": campi, "p": tenuti},
               open(file_p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"aggiornato": agg, "n": nov}, open(file_n, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     stati = {}
