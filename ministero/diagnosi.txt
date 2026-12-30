@@ -1,4 +1,4 @@
-Banca dati del Ministero - lettura del 29/12/2026 12:53 UTC - tempo massimo 220 minuti
+Banca dati del Ministero - lettura del 30/12/2026 12:03 UTC - tempo massimo 220 minuti
 certificato: C=IT, ST=Roma, O=Ministero della Salute, CN=www.fitosanitari.salute.gov.it | emesso da: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | AIA: http://crt.sectigo.com/TelecomItaliaTrustTechnologiesRSAOVSSLCA2.crt
 certificato: C=IT, O=Telecom Italia Trust Technologies S.R.L., CN=Telecom Italia Trust Technologies RSA OV SSL CA 2 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: http://crt.sectigo.com/SectigoPublicServerAuthenticationRootR46.p7c
 certificato: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | emesso da: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46 | AIA: nessuno
@@ -7,6 +7,5 @@ intestazione: ['NUMERO REGISTRAZ.', 'PRODOTTO', 'IMPRESA', 'DATA REGISTRAZ.', 'S
 prima pagina: 100 righe
 righe per pagina: 100
   lette 1100 righe, 5 minuti
-  lette 2100 righe, 10 minuti
-righe lette: 2100 - prodotti tenuti: 66 - 23 richieste, 635 secondi
-ATTENZIONE: oggi solo 66 prodotti contro 5511 nel file salvato: lettura incompleta, dati non aggiornati
+righe lette: 1600 - prodotti tenuti: 48 - 18 richieste, 547 secondi
+ATTENZIONE: oggi solo 48 prodotti contro 5511 nel file salvato: lettura incompleta, dati non aggiornati
