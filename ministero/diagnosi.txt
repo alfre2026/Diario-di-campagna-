@@ -1,2 +1,2 @@
-Banca dati del Ministero - lettura del 01/01/2027 18:19 UTC - tempo massimo 220 minuti
+Banca dati del Ministero - lettura del 01/01/2027 22:18 UTC - tempo massimo 220 minuti
 dati già aggiornati oggi: niente da fare
